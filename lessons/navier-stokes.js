@@ -146,11 +146,27 @@
     },
   };
 
+  // ---------- How big is each part of the equation? (2-D) ----------
+  const sizes = {
+    caption: 'The size of the two sides of the equation for water in pores 0.1 mm wide. Every line is ten times more than the one below it.',
+    smooth: true,
+    controls: [{ id: 'p', label: 'Speed of the water', min: -6, max: 0, step: 0.5, value: -5, unit: '(power of 10, m/s)' }],
+    draw(ctx, w, h, v, t, c, target) {
+      const d = 1e-4, inertia = p => (1000 * 10 ** (2 * p)) / d, friction = p => (0.001 * 10 ** p) / d ** 2, small = w < 500, left = w * 0.2, right = w * 0.94, base = h * 0.86, top = h * 0.08, Y = q => base - ((Math.log10(q) + 5) / 13) * (base - top);
+      ctx.font = ctx.font.replace('16px', small ? '12px' : '15px'); ctx.textBaseline = 'middle';
+      for (let k = -5; k <= 8; k++) { ctx.fillStyle = c.line; ctx.fillRect(left, Y(10 ** k), right - left, 1); }
+      [['speeding up, ρU²/d', inertia(v.p), '#d9a300', 0.4], ['friction, μU/d²', friction(v.p), c.second, 0.75]].forEach(([name, q, colour, at]) => { const x = w * at; ctx.fillStyle = colour; ctx.fillRect(x - w * 0.08, Y(q), w * 0.16, base - Y(q)); ctx.fillStyle = c.ink; ctx.textAlign = 'center'; ctx.fillText(name, x, base + 16); });
+      ctx.fillStyle = c.ink; ctx.fillRect(left, base, right - left, 2); ctx.textAlign = 'right'; ctx.fillText('N per m³', left - 8, top + 4);
+      const re = inertia(target.p) / friction(target.p);
+      return re < 0.999 ? `Friction is ${Math.round(1 / re).toLocaleString('en')} times bigger. Re = ${+re.toPrecision(1)}` : re < 1.01 ? 'Both are equal: Re = 1. From here on Darcy’s law gets worse.' : `Speeding up is ${Math.round(re)} times bigger. Darcy’s law no longer works.`;
+    },
+  };
+
   addLesson({
     id: 'navier-stokes',
     group: 'Advanced',
     title: 'Navier–Stokes',
-    needs: ['partial', 'curvature', 'gradient'],
+    needs: ['derivative', 'gradient'],
     blocks: [
       { heading: 'The idea' },
       { text: 'If you push a shopping trolley, it speeds up. If you push harder, it speeds up more. If it is full and heavy, it speeds up less. This is Newton’s law: mass times acceleration equals all the forces added together. It is true for trolleys, footballs and planets, and it is also true for a tiny cube of water. If we write it down for that cube, we get the most important equation about fluids. It looks big, but you already know each of its parts.' },
@@ -180,6 +196,8 @@
         { maths: tex`U = -\frac{k}{\mu}\left(\nabla P - \rho g\right)`, why: 'Solve for $U$. This is <a href="#darcy">Darcy’s law</a> in three directions, with gravity included. Here $g$ points down.' },
       ] },
       { text: 'So <a href="#darcy">Darcy’s law</a> is not a separate rule of nature. It is Newton’s law for something very slow, moving through something very small.' },
+
+      { figure: sizes },
 
       { heading: 'What average means' },
       { text: 'One word above deserves a closer look: “average”. If you look at a piece of rock smaller than a grain, you will see either only stone or only empty space. That tells you nothing useful. Make the piece bigger and the number starts to settle down, because more and more grains are inside.' },

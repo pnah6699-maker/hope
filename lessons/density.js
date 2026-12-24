@@ -533,7 +533,6 @@
     id: 'density',
     group: 'Fluid mechanics',
     title: 'Density',
-    needs: ['proportion'],
     blocks: [
       { heading: 'The idea' },
       { text: 'Imagine two blocks of exactly the same size, one of wood and one of iron. You pick up the wood without any trouble. Then you try the iron, and your arm drops. They fill the same amount of space, but there is much more “stuff” inside the iron block.' },

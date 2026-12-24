@@ -9,6 +9,7 @@
   const heads = {
     caption: 'Water flows from left to right. Each colour is one kind of energy, drawn as a height.',
     smooth: true,
+    grab: [0.04, 0.96],
     controls: [
       { id: 'x', label: 'Where you look', min: 4, max: 96, step: 2, value: 12, unit: '%' },
       { id: 'loss', label: 'Friction', value: 0, options: [{ value: 0, label: 'No friction' }, { value: 1, label: 'With friction' }] },
@@ -100,14 +101,33 @@
     },
   };
 
+  // ---------- Still water: pressure and height together (2-D) ----------
+  const glass = {
+    caption: 'A glass of still water, 10 cm deep. Move the drop up and down.',
+    smooth: true,
+    controls: [{ id: 'z', label: 'Height above the bottom', min: 0, max: 10, step: 0.5, value: 3, unit: 'cm' }],
+    draw(ctx, w, h, v, t, c, target) {
+      const small = w < 500, base = h * 0.86, tall = h * 0.68, gx = w * 0.08, gw = w * 0.3, Y = z => base - (z / 10) * tall, sea = ctx.createLinearGradient(0, Y(10), 0, base); sea.addColorStop(0, '#bfe6ec'); sea.addColorStop(1, '#0b6b7a');
+      ctx.fillStyle = sea; ctx.fillRect(gx, Y(10), gw, tall); ctx.strokeStyle = c.ink; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(gx - 6, h * 0.08); ctx.lineTo(gx, base); ctx.lineTo(gx + gw, base); ctx.lineTo(gx + gw + 6, h * 0.08); ctx.stroke();
+      ctx.fillStyle = '#f7c600'; ctx.strokeStyle = '#1b1a17'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(gx + gw / 2, Y(v.z), 10, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+      ctx.font = ctx.font.replace('16px', small ? '13px' : '17px'); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const bw = w * 0.1, bars = [['Pressure', [[10 - v.z, c.second]], 0.5], ['Height', [[v.z, '#d9a300']], 0.68], ['Together', [[10 - v.z, c.second], [v.z, '#d9a300']], 0.87]];
+      for (const [name, parts, at] of bars) { let y = base; for (const [size, colour] of parts) { ctx.fillStyle = colour; ctx.fillRect(w * at - bw / 2, y - (size / 10) * tall, bw, (size / 10) * tall); y -= (size / 10) * tall; } ctx.fillStyle = c.ink; ctx.fillText(name, w * at, base + 17); }
+      ctx.setLineDash([7, 5]); ctx.strokeStyle = c.ink; ctx.beginPath(); ctx.moveTo(gx + gw, Y(10)); ctx.lineTo(w * 0.95, Y(10)); ctx.stroke(); ctx.setLineDash([]);
+      return `Pressure of the water ${(98.1 * (10 - target.z)).toFixed(0)} Pa, height worth ${(98.1 * target.z).toFixed(0)} Pa, together always 981 Pa`;
+    },
+  };
+
   addLesson({
     id: 'energy',
     group: 'Fluid mechanics',
     title: 'Bernoulli equation',
-    needs: ['slope'],
+    needs: ['derivative'],
     blocks: [
       { heading: 'A puzzle' },
       { text: '“Fluid flows from high pressure to low pressure.” You will hear this everywhere, and most of the time it works. But look at a glass of water. At the bottom the pressure is higher than at the top. If the rule were always true, the water at the bottom should shoot upwards. It does not. It just stays there. So something is missing from the rule.' },
+
+      { figure: glass },
 
       { heading: 'Three kinds of energy' },
       { text: 'What is missing is height. Water that is higher up has something extra: it can fall. To compare fairly, we have to count everything that can make a fluid move. Let us take one cubic metre of fluid and add up the energy it carries.' },
@@ -134,7 +154,6 @@
       { figure: tilted },
       { text: 'The water really does flow from the lower pressure to the <strong>higher</strong> pressure! It can do this because it is also going downhill, and the help from the height is bigger than the resistance from the pressure. The water levels in the tanks show you pressure and height together. Fluid always moves from the higher level to the lower one.' },
 
-      { heading: 'Darcy’s law again' },
       { equation: tex`\begin{aligned} U &= -\frac{k}{\mu}\,\frac{\partial \Phi}{\partial s} \\ &= -\frac{k}{\mu}\left(\frac{\partial P}{\partial s} + \rho g\,\frac{\partial z}{\partial s}\right) \end{aligned}`, note: '$s$ is the distance along the flow, in any direction. If the flow is flat, $z$ does not change and we are back at the simple version.' },
       { text: 'If the flow goes straight up, then every metre along the path is also a metre of height, so $\\partial z/\\partial s = 1$. That gives the extra $\\rho g$ you will find in <a href="#darcy">Darcy’s law</a> for the upward direction. It may look like a strange extra piece there, but it is only the height, which has been with us all the time.' },
 

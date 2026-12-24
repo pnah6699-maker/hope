@@ -44,45 +44,32 @@
     },
   };
 
-  // ---------- Three ideas joined into one, driven by the derivation (2-D) ----------
+  // ---------- Three ideas that make a circle, driven by the derivation (2-D) ----------
+  const beat = stopwatch(); let phase = 0;
   const joining = {
-    caption: 'Each box is one lesson. The derivation joins them one by one.',
+    caption: 'Pressure moves fluid, moving fluid changes the density, and density changes the pressure.',
+    animate: true,
     smooth: true,
     draw(ctx, w, h, v, t, c) {
-      const small = w < 500, bw = w * 0.29, bh = h * 0.42, mid = h * 0.5;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      const cards = [
-        { x: 0.175, name: 'Darcy’s law', line: 'pressure → flow', on: v.darcy, colour: c.accent },
-        { x: 0.5, name: 'Mass balance', line: 'flow → density', on: v.mass, colour: c.second },
-        { x: 0.825, name: 'Squeezing', line: 'density → pressure', on: v.squeeze, colour: oilColour },
-      ];
-      const gone = v.join, plain = ctx.font;
-      cards.forEach(card => {
-        const x = w * (card.x + (0.5 - card.x) * gone);
-        ctx.globalAlpha = (0.22 + 0.78 * card.on) * (1 - gone);
-        ctx.fillStyle = c.field;
-        ctx.fillRect(x - bw / 2, mid - bh / 2, bw, bh);
-        ctx.fillStyle = card.colour;
-        ctx.fillRect(x - bw / 2, mid - bh / 2, bw, 7);
-        ctx.fillStyle = c.ink;
-        ctx.font = 'bold ' + plain.replace('16px', small ? '14px' : '21px');
-        ctx.fillText(card.name, x, mid - bh * 0.1);
-        ctx.font = plain.replace('16px', small ? '11px' : '17px');
-        ctx.fillText(card.line, x, mid + bh * 0.2);
+      phase += beat(t).dt; const small = w < 500, r = Math.min(h * 0.15, w * 0.115), plain = ctx.font;
+      const spots = [[0.5, 0.2, 'Pressure'], [0.79, 0.74, 'Flow'], [0.21, 0.74, 'Density']].map(([x, y, name]) => ({ x: x * w, y: y * h, name })), on = [v.darcy, v.mass, v.squeeze], names = ['Darcy’s law', 'mass balance', 'compressibility'], colours = [c.accent, c.second, oilColour];
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      [0, 1, 2].forEach(i => {
+        const a = spots[i], b = spots[(i + 1) % 3], d = Math.hypot(b.x - a.x, b.y - a.y), ux = (b.x - a.x) / d, uy = (b.y - a.y) / d;
+        ctx.globalAlpha = 0.15 + 0.85 * on[i]; arrow(ctx, a.x + ux * r * 1.2, a.y + uy * r * 1.2, b.x - ux * r * 1.2, b.y - uy * r * 1.2, colours[i], 6);
+        if (on[i] > 0.5) for (let k = 0; k < 3; k++) { const f = (phase * 0.4 + k / 3) % 1, m = r * 1.2 + f * (d - 2.4 * r); ctx.fillStyle = c.bg; ctx.strokeStyle = colours[i]; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(a.x + ux * m, a.y + uy * m, 6, 0, 2 * Math.PI); ctx.fill(); ctx.stroke(); }
+        ctx.font = plain.replace('16px', small ? '12px' : '17px'); ctx.fillStyle = colours[i]; const side = [1, 0, -1][i];
+        ctx.textAlign = side > 0 ? 'left' : side < 0 ? 'right' : 'center'; ctx.fillText(names[i], (a.x + b.x) / 2 + side * 18, (a.y + b.y) / 2 + (side ? -6 : 22)); ctx.textAlign = 'center'; ctx.globalAlpha = 1;
       });
-      if (gone > 0.02) {
-        const pw = w * (0.3 + 0.36 * gone);
-        ctx.globalAlpha = gone;
-        ctx.fillStyle = '#f7c600';
-        ctx.fillRect(w / 2 - pw / 2, mid - bh * 0.6, pw, bh * 1.2);
-        ctx.fillStyle = '#1b1a17';
-        ctx.font = 'bold ' + plain.replace('16px', small ? '16px' : '25px');
-        ctx.fillText('One equation for pressure', w / 2, mid - bh * 0.13);
-        ctx.font = plain.replace('16px', small ? '13px' : '18px');
-        ctx.fillText('pressure → pressure', w / 2, mid + bh * 0.22);
-      }
-      ctx.globalAlpha = 1;
+      const wave = Math.sin(phase * 1.6);
+      spots.forEach((p, i) => {
+        ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 2 * Math.PI); ctx.fillStyle = c.field; ctx.fill(); ctx.strokeStyle = c.ink; ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.font = 'bold ' + plain.replace('16px', small ? '12px' : '16px'); ctx.fillStyle = c.ink; ctx.fillText(p.name, p.x, p.y + r * 0.62);
+        if (i === 0) { ctx.strokeStyle = c.accent; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(p.x - r * 0.6, p.y - r * (0.35 + 0.12 * wave)); ctx.lineTo(p.x + r * 0.6, p.y + r * 0.2); ctx.stroke(); }
+        if (i === 1) for (const k of [-0.32, 0, 0.32]) arrow(ctx, p.x - r * 0.5, p.y + k * r - r * 0.12, p.x + r * (0.35 + 0.15 * wave), p.y + k * r - r * 0.12, c.second, 3);
+        if (i === 2) { ctx.fillStyle = oilColour; for (let k = 0; k < 16; k++) { if (k > 11 + 4 * wave) break; ctx.beginPath(); ctx.arc(p.x + (((k * 0.7549) % 1) - 0.5) * r * 1.1, p.y - r * 0.12 + (((k * 0.5698) % 1) - 0.5) * r * 0.75, 3, 0, 2 * Math.PI); ctx.fill(); } }
+      });
+      if (v.join > 0.02) { const bw = r * 2.7 * v.join, y = h * 0.55; ctx.globalAlpha = v.join; ctx.fillStyle = '#f7c600'; ctx.beginPath(); ctx.roundRect(w / 2 - bw / 2, y - r * 0.5, bw, r, 10); ctx.fill(); ctx.fillStyle = '#1b1a17'; ctx.font = 'bold ' + plain.replace('16px', small ? '12px' : '18px'); ctx.fillText('One equation', w / 2, y); ctx.globalAlpha = 1; }
     },
   };
 
@@ -195,7 +182,7 @@
     id: 'diffusivity',
     group: 'Porous media',
     title: 'Diffusivity equation',
-    needs: ['partial', 'curvature', 'diff-equation'],
+    needs: ['derivative', 'diff-equation'],
     blocks: [
       { heading: 'The idea' },
       { text: 'Pull the plug out of a bathtub and the water level goes down everywhere at the same time. Now imagine that the bathtub is filled with fine sand. Near the plug the water disappears quickly, but at the other end nothing happens for a long time. A reservoir is like the tub with sand. A place that is far from the well may not notice for days, months or even years that the well has been opened.' },
@@ -217,7 +204,7 @@
       } },
 
       { heading: 'What it says' },
-      { text: 'Do not let the symbols scare you. The left side, $\\partial^2 P/\\partial x^2$, only asks: is the pressure line <strong>bent</strong> here, and how much? (The lesson on the <a href="#curvature">second derivative</a> explains it slowly.) The right side asks: how fast is the pressure changing? So the whole equation says: <strong>where the line is bent, the pressure is changing. Where the line is straight, it stays as it is.</strong>' },
+      { text: 'Do not let the symbols scare you. The left side, $\\partial^2 P/\\partial x^2$, only asks: is the pressure line <strong>bent</strong> here, and how much? (The last part of the <a href="#derivative">derivative</a> lesson explains it slowly.) The right side asks: how fast is the pressure changing? So the whole equation says: <strong>where the line is bent, the pressure is changing. Where the line is straight, it stays as it is.</strong>' },
       { figure: bending },
       { text: 'Look at a dip in the pressure. Fluid runs into it from both sides, so it fills up. At the top of a bump, fluid runs away to both sides, so it sinks. On a straight slope something more interesting happens: fluid is moving, but every place receives exactly as much as it gives away. Nothing changes there. This is steady state, and then <a href="#darcy">Darcy’s law</a> is all you need.' },
 

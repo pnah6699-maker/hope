@@ -121,15 +121,35 @@
     },
   };
 
+  // ---------- A leaf on a river (3-D) ----------
+  const time = stopwatch(); let along = 0;
+  const river = {
+    caption: 'A river, 1 m deep. The yellow leaf shows the velocity. The number of blue blocks that pass each second shows the flow rate.',
+    animate: true,
+    smooth: true,
+    turn: { yaw: 0.45, pitch: 0.42 },
+    controls: [{ id: 'wide', label: 'Width of the river', min: 1, max: 5, step: 1, value: 4, unit: 'm' }, { id: 'u', label: 'Velocity', min: 0.5, max: 3, step: 0.5, value: 1, unit: 'm/s' }],
+    draw(ctx, w, h, v, t, c, target, view) {
+      along += time(t).dt * v.u; const s = space(ctx, view, w / 2, h * 0.52, Math.min(h * 0.16, w * 0.085)), L = 5, half = v.wide / 2;
+      s.box([-L, -3.1, -1.25], [L, 3.1, -1], rockColour, {}); s.box([-L, half, -1], [L, 3.1, 0.15], '#7fa35a', { edge: 'rgba(0,0,0,.25)', width: 1 }); s.box([-L, -3.1, -1], [L, -half, 0.15], '#7fa35a', { edge: 'rgba(0,0,0,.25)', width: 1 });
+      for (let k = -1; k < 2 * L; k++) { const a = Math.max(-L, -L + k + (along % 1)), b = Math.min(L, -L + k + 1 + (along % 1)); if (b - a > 0.02) s.box([a, -half, -1], [b, half, 0], (k - Math.floor(along)) % 2 ? '#2f93a3' : '#5cb3c4', { alpha: 0.85, edge: 'rgba(0,0,0,.18)', width: 0.7 }); }
+      const x = ((along + 1) % (2 * L)) - L; s.ball([x, 0, 0.1], 0.2, '#f7c600');
+      s.arrow([x + 0.3, 0, 0.35], [x + 0.3 + 0.6 * v.u, 0, 0.35], c.accent, 5);
+      s.render(c.bg);
+      return `Velocity ${target.u} m/s. Flow rate ${target.wide} m × 1 m × ${target.u} m/s = ${target.wide * target.u} m³ per second`;
+    },
+  };
+
   addLesson({
     id: 'flow-rate',
     group: 'Porous media',
     title: 'Flow rate',
-    needs: ['proportion'],
     blocks: [
       { heading: 'The idea' },
       { text: 'Put a bucket under a tap and look at your watch. If the bucket holds 10 litres and is full after 20 seconds, then half a litre comes out every second. This is the <strong>flow rate</strong>, $q$. It tells you <strong>how much</strong> passes by.' },
       { text: 'Now throw a leaf into a river and walk along with it. If you have to walk one metre each second to stay beside it, then that is the <strong>velocity</strong>, $U$. It tells you <strong>how fast</strong> the water moves. These are two different things. A wide, lazy river can bring much more water than a fast little stream.' },
+
+      { figure: river },
 
       { heading: 'Equation' },
       { text: 'How are the two connected? Imagine a frame standing in the water, and colour all the water that goes through it. After a while there is a coloured block on the other side. If we know how big that block is, we know how much has passed.' },

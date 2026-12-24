@@ -47,9 +47,15 @@ nav{display:flex;flex-wrap:wrap;gap:4px}
 .group a:hover{background:var(--field)}
 
 /* Moving picture, used on the home page and inside lessons */
-figure{margin:0;background:var(--bg);color:var(--ink);border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+figure{position:relative;margin:0;background:var(--bg);color:var(--ink);border-radius:8px;overflow:hidden;border:1px solid var(--line)}
 figure canvas{display:block;width:100%;aspect-ratio:16/9}
 canvas.turn{cursor:grab;touch-action:pan-y}
+canvas.slide{cursor:ew-resize;touch-action:pan-y}
+.enlarge{position:absolute;right:10px;top:10px;min-height:36px;padding:3px 12px;font-size:15px;background:var(--bg);color:var(--ink);border:1px solid var(--line);opacity:.85}
+.enlarge:hover,.enlarge:focus-visible{opacity:1;border-color:var(--ink)}
+.locked{overflow:hidden}
+figure.big{position:fixed;inset:0;z-index:20;border:0;border-radius:0;display:flex;flex-direction:column;overflow:auto}
+figure.big canvas,.build figure.big canvas{flex:1;min-height:55vh;aspect-ratio:auto}
 canvas.turn:active{cursor:grabbing}
 canvas.turn:focus-visible{outline-offset:-4px}
 .controls{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;padding:12px 18px 0}
@@ -66,8 +72,12 @@ figcaption strong{display:block;font-variant-numeric:tabular-nums}
 
 /* Lesson page */
 #lesson{display:grid;gap:22px;justify-items:start}
-#lesson>*{width:100%;max-width:900px}
+#lesson>*{width:100%;max-width:980px}
+#lesson figure.big{max-width:none}
 #lesson h2{margin:22px 0 0}
+#lesson .contents{display:flex;flex-wrap:wrap;gap:8px}
+.contents button{background:var(--field);color:var(--ink);border:1px solid var(--line);font-weight:600;min-height:40px;padding:4px 14px}
+.contents button:hover{border-color:var(--ink)}
 #lesson .needs{color:var(--soft);margin-top:-8px}
 .equation{background:var(--field);border-radius:8px;padding:14px 18px;overflow-x:auto}
 .equation p{color:var(--soft);font-size:16px}

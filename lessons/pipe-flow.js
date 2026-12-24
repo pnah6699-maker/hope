@@ -98,7 +98,7 @@
     id: 'pipe-flow',
     group: 'Fluid mechanics',
     title: 'Pipe flow',
-    needs: ['proportion', 'slope', 'integral'],
+    needs: ['derivative', 'integral'],
     blocks: [
       { heading: 'The idea' },
       { text: 'Have you ever tried to drink a thick milkshake through a very thin straw? You pull and pull, and almost nothing comes. With a wide straw it is easy. The difference is much bigger than you would expect, and this lesson shows where it comes from. Change the size of the pipe below and watch the fluid.' },

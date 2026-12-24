@@ -112,11 +112,31 @@
     },
   };
 
+  // ---------- Grain size, porosity and permeability (3-D) ----------
+  const capped = r => { const cap = Math.max(0, r - 0.5); return (4 / 3) * Math.PI * r ** 3 - 2 * Math.PI * cap * cap * (3 * r - cap); }; // a grain in a unit cell, cut where it meets its neighbours
+  const radiusFor = solid => { let a = 0.3, b = 0.7; for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (capped(m) < solid) a = m; else b = m; } return (a + b) / 2; };
+  const grains = {
+    caption: 'A cube of sandstone, 1 mm on each side. With a low porosity the grains have grown together.',
+    turn: { yaw: 0.5, pitch: 0.32 },
+    controls: [
+      { id: 'n', label: 'Grain size', value: 3, options: [{ value: 2, label: '0.5 mm' }, { value: 3, label: '0.33 mm' }, { value: 4, label: '0.25 mm' }, { value: 6, label: '0.17 mm' }] },
+      { id: 'phi', label: 'Porosity', min: 10, max: 45, step: 5, value: 30, unit: '%' },
+    ],
+    draw(ctx, w, h, v, t, c, target, view) {
+      const s = space(ctx, view, w / 2, h / 2, h * 0.56), n = v.n, phi = v.phi / 100, r = radiusFor(1 - phi) / n, corners = [];
+      for (const x of [-0.5, 0.5]) for (const y of [-0.5, 0.5]) for (const z of [-0.5, 0.5]) corners.push([x, y, z]);
+      for (let i = 0; i < n ** 3; i++) s.ball([((i % n) + 0.5) / n - 0.5, ((Math.floor(i / n) % n) + 0.5) / n - 0.5, (Math.floor(i / n / n) + 0.5) / n - 0.5], r, rockColour, 1, corners);
+      s.box([-0.5, -0.5, -0.5], [0.5, 0.5, 0.5], oilColour, { alpha: 0.13, edge: c.ink });
+      s.render(c.bg);
+      const d = 1e-3 / n, k = (phi ** 3 * d * d) / (180 * (1 - phi) ** 2) / 9.87e-13;
+      return `Kozeny–Carman: k ≈ ${k >= 1 ? +k.toPrecision(2) + ' darcy' : Math.round(+(k * 1000).toPrecision(2)) + ' mD'}`;
+    },
+  };
+
   addLesson({
     id: 'rock-tubes',
     group: 'Porous media',
     title: 'Permeability',
-    needs: ['proportion'],
     blocks: [
       { heading: 'The idea' },
       { text: 'In <a href="#darcy">Darcy’s law</a> the permeability $k$ simply appeared. Darcy measured it, and it was the number that made his equation fit. But why is it large in one rock and tiny in another? We can find out, because we already know exactly how fluid moves through one thin <a href="#pipe-flow">pipe</a>. So let us build a pretend rock out of thin pipes and see what we get.' },
@@ -155,6 +175,7 @@
         { maths: tex`D_h = \frac{4\,\phi}{(1-\phi)\,6/d} = \frac{2\,\phi\, d}{3\,(1-\phi)}`, why: 'In 1 m³ of rock there is $\\phi$ of pore space and $(1-\\phi)$ of grain.' },
         { maths: tex`k \approx \frac{\phi^3\, d^2}{180\,(1-\phi)^2}`, why: 'Put this width into the tube model. The number 180 comes from experiments, because it also covers the winding paths. This is the Kozeny–Carman equation.' },
       ] },
+      { figure: grains },
       { text: 'This gives a good first guess for clean sand with grains of about the same size. Real rock often has clay and natural cement in its pores, so it is usually less permeable than this equation says.' },
 
       { heading: 'Practice' },

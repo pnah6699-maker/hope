@@ -8,6 +8,7 @@ The font is Palatino Linotype, set once as `--font` at the top of `style.css`.
 - `style.css`: the look
 - `app.js`: navigation, equations, moving pictures
 - `lessons/`: one file per lesson
+- `lessons/later/`: finished lessons that are not shown yet
 
 ## Adding a lesson
 
@@ -18,7 +19,7 @@ addLesson({
   id: 'my-lesson',            // used in the address: #my-lesson (home, lessons, lesson, main and menu are taken)
   group: 'Group name',        // heading it sits under in the lesson list
   title: 'Short name',        // one or two words; it goes in the bar at the top
-  needs: ['slope'],           // maths lessons to point to
+  needs: ['integral'],          // maths lessons to point to
   blocks: [
     { heading: 'The idea' },
     { text: 'Plain words, with inline maths like $y = mx$.' },
@@ -56,4 +57,4 @@ addLesson({
 
 2. Add `<script src="lessons/my-lesson.js"></script>` between the lesson comments in `index.html`.
 
-3. After changing any file, raise the number in `?v=5` everywhere in `index.html`. It makes browsers fetch the new files instead of mixing them with old saved ones.
+3. After changing any file, raise the number in `?v=6` everywhere in `index.html`. It makes browsers fetch the new files instead of mixing them with old saved ones.

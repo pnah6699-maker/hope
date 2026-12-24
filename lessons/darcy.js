@@ -192,15 +192,74 @@
     },
   };
 
+  // ---------- Darcy's law with real numbers (3-D) ----------
+  const run = stopwatch(), grit = Array.from({ length: 60 }, (_, i) => [(i * 0.8192) % 1, ((i * 0.671) % 1) - 0.5, ((i * 0.5497) % 1) - 0.5]);
+  let moved = 0;
+  const rocks = [{ value: 0, label: 'Tight, 1 mD' }, { value: 1, label: 'Fair, 10 mD' }, { value: 2, label: 'Good, 100 mD' }, { value: 3, label: 'Excellent, 1000 mD' }];
+  const liquids = [{ value: 1, label: 'Water, 1 cP' }, { value: 5, label: 'Light oil, 5 cP' }, { value: 100, label: 'Heavy oil, 100 cP' }];
+  const calculator = {
+    caption: 'A block of rock, 1 m long, with a face of 1 m². The tank fills up in one day of flow.',
+    animate: true,
+    smooth: true,
+    turn: { yaw: 0.4, pitch: 0.26 },
+    controls: [
+      { id: 'k', label: 'Rock', value: 2, options: rocks }, { id: 'mu', label: 'Fluid', value: 1, options: liquids },
+      { id: 'dp', label: 'Pressure difference', min: 1, max: 20, step: 1, value: 5, unit: 'bar' },
+    ],
+    draw(ctx, w, h, v, t, c, target, view) {
+      const flow = (k, mu, dp) => ((10 ** k * 9.87e-16 * dp * 1e5) / (mu * 1e-3)) * 86400, q = flow(target.k, target.mu, target.dp), pace = Math.min(1.6, 0.16 * q ** 0.4);
+      moved += run(t).dt * pace * 0.4;
+      const s = space(ctx, view, w * 0.5, h * 0.52, Math.min(h * 0.38, w * 0.18)), a = 0.55, colour = target.mu > 50 ? '#8a5a1c' : target.mu > 1 ? oilColour : '#2f93a3';
+      s.box([-1.75, -a, -a], [-0.05, a, a], rockColour, { alpha: 0.4, edge: c.ink });
+      for (const [x, y, z] of grit) s.ball([-1.95 + ((x + moved) % 1) * 2.1, y * 1.8 * a, z * 1.8 * a], 0.04, colour);
+      const long = 0.25 + 0.35 * Math.min(1, pace / 1.2);
+      s.arrow([-2.05 - long, 0, 0], [-1.85, 0, 0], c.accent, 6);
+      const level = Math.min(1, Math.max(0.01, (Math.log10(Math.max(q, 1e-4)) + 4) / 7)); // the tank uses a scale of tens
+      s.line([0.1, 0, 0.2], [1.15, 0, 0.62], c.ink, 7);
+      s.tube(1.2, 0, -a - 0.1, 0.72, 0.5, { level: -a - 0.1 + (0.72 + a + 0.1) * level, fill: colour, edge: c.ink, width: 2 });
+      s.keep([-2.5, 0, 0]);
+      ctx.font = ctx.font.replace('16px', w < 500 ? '13px' : '17px');
+      const words = q >= 1 ? `${+q.toPrecision(2)} m³` : `${+(q * 1000).toPrecision(2)} litres`;
+      s.text(words, [1.2, 0, -a - 0.1], c.ink, 0, 27);
+      s.render(c.bg);
+      return `q = kAΔP/(μL): ${words} in one day. U is about ${q >= 0.01 ? +q.toPrecision(2) + ' m' : +(q * 1000).toPrecision(2) + ' mm'} per day.`;
+    },
+  };
+
+  // ---------- Drinking through a straw (2-D) ----------
+  const sip = stopwatch(); let risen = 0;
+  const straw = {
+    caption: 'The same drink, the same pull, and two different straws.',
+    animate: true,
+    controls: [{ id: 'pull', label: 'How hard you pull', min: 0, max: 10, step: 1, value: 6, unit: '' }],
+    draw(ctx, w, h, v, t, c) {
+      risen += sip(t).dt * v.pull * 0.05; ctx.font = ctx.font.replace('16px', w < 500 ? '14px' : '18px'); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      [['empty straw', 0.28, 1], ['straw full of sand', 0.72, 0.1]].forEach(([name, at, ease]) => {
+        const x = w * at, gw = Math.min(w * 0.26, h * 0.5), base = h * 0.86, level = h * 0.5, sw = h * 0.085;
+        ctx.fillStyle = '#e08a3c'; ctx.globalAlpha = 0.8; ctx.fillRect(x - gw / 2, level, gw, base - level); ctx.globalAlpha = 1;
+        ctx.fillStyle = c.bg; ctx.fillRect(x - sw / 2, h * 0.08, sw, h * 0.7); ctx.fillStyle = '#e08a3c'; if (v.pull) ctx.fillRect(x - sw / 2, h * 0.08, sw, h * 0.7); else ctx.fillRect(x - sw / 2, level, sw, h * 0.78 - level);
+        if (ease < 1) for (let i = 0; i < 90; i++) { ctx.fillStyle = i % 3 ? rockColour : '#b59d6c'; ctx.beginPath(); ctx.arc(x + (((i * 0.7549) % 1) - 0.5) * sw * 0.86, h * 0.1 + ((i * 0.5698) % 1) * h * 0.66, sw * 0.13, 0, 2 * Math.PI); ctx.fill(); }
+        ctx.fillStyle = '#fff'; if (v.pull) for (let i = 0; i < 9; i++) { const f = (risen * ease * 3 + i / 9) % 1; ctx.beginPath(); ctx.arc(x + Math.sin(i * 5) * sw * 0.22, h * 0.77 - f * h * 0.68, 3.5, 0, 2 * Math.PI); ctx.fill(); }
+        ctx.strokeStyle = c.accent; ctx.lineWidth = 3; ctx.strokeRect(x - sw / 2, h * 0.08, sw, h * 0.7);
+        ctx.strokeStyle = c.ink; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x - gw / 2, h * 0.38); ctx.lineTo(x - gw / 2, base); ctx.lineTo(x + gw / 2, base); ctx.lineTo(x + gw / 2, h * 0.38); ctx.stroke();
+        const long = v.pull * ease * h * 0.022; if (long > 2) arrow(ctx, x + sw * 1.1, h * 0.32, x + sw * 1.1, h * 0.32 - Math.max(6, long), c.accent, 6);
+        ctx.fillStyle = c.ink; ctx.fillText(name, x, base + 18);
+      });
+      return v.pull ? 'Both flows grow when you pull harder, but the sand always lets much less through.' : 'No pull, no flow.';
+    },
+  };
+
   addLesson({
     id: 'darcy',
     group: 'Porous media',
     title: 'Darcy’s law',
-    needs: ['proportion', 'slope', 'partial'],
+    needs: ['derivative'],
     blocks: [
       { heading: 'The idea' },
       { text: 'When you drink through a straw, you make the pressure in your mouth lower than in the glass, and the higher pressure pushes the drink up to you. Now imagine that someone has filled your straw with sand. You can still drink, but you have to pull much harder, and it comes slowly.' },
       { text: 'Oil in a rock is in the same situation. There is a push: a difference in pressure. And there is something that holds it back: the narrow, winding way through the grains. In 1856 a French engineer named Henry Darcy wanted clean water for his city, so he studied how water runs through sand. He found a rule that is so simple that we still use it every day.' },
+
+      { figure: straw },
 
       { heading: 'Equation' },
       { text: 'The best way to understand his rule is to change only one thing at a time. Keep your eyes on the red arrow. It shows the flow rate, $q$.' },
@@ -252,6 +311,8 @@
         right: 2,
         explain: 'With $k = 10^{-13}\\ \\text{m}^2$ and $\\mu = 0.001\\ \\text{Pa s}$: $U = \\frac{10^{-13}}{0.001} \\times 100\\,000 = 10^{-5}\\ \\text{m/s}$, which is about 0.9 m per day. Flow in rock is very slow, even with a strong push.',
       } },
+      { text: 'Now play with real numbers. The difference between a good rock and a tight one is enormous. The height in the tank uses a scale of tens, otherwise you could not see the small amounts at all.' },
+      { figure: calculator },
       { text: 'Darcy’s law works very well as long as the fluid moves slowly and the pores are filled with just one fluid. That is the normal case. It becomes less exact where the flow is very fast, for example close to a strong gas well.' },
 
       { heading: 'Practice' },

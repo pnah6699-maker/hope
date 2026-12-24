@@ -73,6 +73,7 @@
   const along = {
     caption: 'The curve is the mass flow at each place in the rock. Move the slice and compare what enters with what leaves.',
     smooth: true,
+    grab: [0.12, 0.89],
     controls: [{ id: 'x', label: 'Position of the slice', min: 0, max: 80, step: 1, value: 14, unit: 'm' }],
     draw(ctx, w, h, v, t, c, target) {
       const small = w < 500, left = w * 0.07, right = w * 0.96, base = h * 0.62, top = h * 0.1, dx = 14;
@@ -121,7 +122,7 @@
     id: 'mass-balance',
     group: 'Porous media',
     title: 'Mass balance',
-    needs: ['slope', 'partial'],
+    needs: ['derivative'],
     blocks: [
       { heading: 'The idea' },
       { text: 'Think of your bank account. If 600 comes in and 300 goes out, you have 300 more than before. Money does not appear from nowhere, and it does not vanish. Mass works in the same way. If 6 kg of water runs into a tank every second and 3 kg runs out, the tank gains 3 kg every second. There is simply no other place for it to go.' },

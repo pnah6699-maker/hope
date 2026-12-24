@@ -71,15 +71,34 @@
     },
   };
 
+  // ---------- A point and the average of the circle around it (3-D) ----------
+  const shapes = [{ label: 'Bowl', f: (x, y) => 0.55 * (x * x + y * y) - 0.3 }, { label: 'Saddle', f: (x, y) => 0.55 * (x * x - y * y) }, { label: 'Hill', f: (x, y) => 0.3 - 0.55 * (x * x + y * y) }];
+  const around = {
+    caption: 'The red point lies on the surface. The white point is the average height of the black circle around it.',
+    turn: { yaw: 0.5, pitch: 0.45 },
+    controls: [{ id: 'k', label: 'Surface', value: 1, options: shapes.map((q, value) => ({ value, label: q.label })) }, { id: 'r', label: 'Size of the circle', min: 0.2, max: 0.8, step: 0.05, value: 0.6, unit: '' }],
+    draw(ctx, w, h, v, t, c, target, view) {
+      const { f } = shapes[v.k], s = space(ctx, view, w / 2, h * 0.5, Math.min(h * 0.5, w * 0.34)), n = 20, at = (i, j) => { const x = -1 + (2 * i) / n, y = -1 + (2 * j) / n; return [x, y, f(x, y)]; };
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const q = [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)], z = q.reduce((a, p) => a + p[2], 0) / 4; s.face(q, `hsl(${195 - 110 * (z + 0.6)} 48% 54%)`, { edge: 'rgba(0,0,0,.18)', width: 0.7, alpha: 0.9 }); }
+      s.render(c.bg, { surface: true });
+      let mean = 0; ctx.strokeStyle = '#1b1a17'; ctx.lineWidth = 4; ctx.beginPath();
+      for (let i = 0; i <= 60; i++) { const a = (i * Math.PI) / 30, x = v.r * Math.cos(a), y = v.r * Math.sin(a), z = f(x, y), p = s.at([x, y, z + 0.01]); if (i < 60) mean += z / 60; ctx.lineTo(p.x, p.y); }
+      ctx.stroke(); const here = s.at([0, 0, f(0, 0)]), there = s.at([0, 0, mean]);
+      if (Math.abs(here.y - there.y) > 12) arrow(ctx, here.x, here.y, there.x, there.y, '#c8202f', 5);
+      for (const [p, colour] of [[there, '#fff'], [here, '#c8202f']]) { ctx.beginPath(); ctx.arc(p.x, p.y, 8, 0, 2 * Math.PI); ctx.fillStyle = colour; ctx.fill(); ctx.strokeStyle = '#1b1a17'; ctx.lineWidth = 2; ctx.stroke(); }
+      return ['∇²P > 0: the surroundings are higher on average', '∇²P = 0: up along one direction, down along the other, and the average is exactly equal', '∇²P < 0: the surroundings are lower on average'][v.k];
+    },
+  };
+
   addLesson({
     id: 'gradient',
     group: 'Maths',
     title: 'Gradient',
-    needs: ['partial', 'curvature'],
+    needs: ['derivative'],
     blocks: [
       { heading: 'The idea' },
       { text: 'You are standing on a hill in thick fog. You cannot see the top, but you want to get there as fast as possible. What do you do? You feel with your foot which way the ground rises the most, and you go that way. The arrow that points in this direction is called the <strong>gradient</strong>.' },
-      { text: 'To find it you do not have to try every direction. Two are enough. Measure the slope along $x$ and the slope along $y$. These are the two <a href="#partial">partial derivatives</a>. Put them together like two steps of a walk, and the arrow you get points the steepest way up. Its length tells you how steep it is.' },
+      { text: 'To find it you do not have to try every direction. Two are enough. Measure the slope along $x$ and the slope along $y$. These are the two <a href="#derivative">partial derivatives</a>. Put them together like two steps of a walk, and the arrow you get points the steepest way up. Its length tells you how steep it is.' },
       { figure: steepest },
       { equation: tex`\nabla P = \left(\frac{\partial P}{\partial x},\ \frac{\partial P}{\partial y},\ \frac{\partial P}{\partial z}\right)`, note: 'The upside-down triangle $\\nabla$ is called “nabla”. So $\\nabla P$ is not a new kind of maths. It is a short way of writing three slopes at once.' },
       { text: 'Fluid wants to go down the pressure hill, not up. So it runs exactly against the gradient. This is why there is a minus sign in <a href="#darcy">Darcy’s law</a>, and why three equations fit into one short line:' },
@@ -92,7 +111,7 @@
       { text: 'For a liquid in steady flow the answer must be zero everywhere, except at a well. Nothing can pile up and nothing can appear from nowhere. This is the idea behind <a href="#mass-balance">mass balance</a>.' },
 
       { heading: 'Both together' },
-      { text: 'First take the gradient, then take the divergence of it. What you get is the sum of the three <a href="#curvature">second derivatives</a>. It has its own sign, $\\nabla^2$, and its own name, the <strong>Laplacian</strong>. It does the same job as before, only in all directions: it compares a point with the average of everything around it.' },
+      { text: 'First take the gradient, then take the divergence of it. What you get is the sum of the three <a href="#derivative">second derivatives</a>. It has its own sign, $\\nabla^2$, and its own name, the <strong>Laplacian</strong>. It does the same job as before, only in all directions: it compares a point with the average of everything around it.' },
       { equation: tex`\nabla^2 P = \frac{\partial^2 P}{\partial x^2} + \frac{\partial^2 P}{\partial y^2} + \frac{\partial^2 P}{\partial z^2}`, note: 'If it is zero, every point sits exactly at the average of its surroundings. See <a href="#many-wells">many wells</a>.' },
       { guess: {
         question: 'Guess first: on a map, lines connect places of equal height. How does the gradient arrow lie compared with these lines?',
@@ -100,6 +119,8 @@
         right: 1,
         explain: 'If you walk along such a line, your height does not change at all. The steepest way is the one that leaves the line most directly, at a right angle.',
       } },
+
+      { figure: around },
 
       { heading: 'Practice' },
       { check: [

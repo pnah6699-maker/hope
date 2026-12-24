@@ -125,7 +125,6 @@
     id: 'porosity',
     group: 'Porous media',
     title: 'Porosity',
-    needs: ['proportion'],
     blocks: [
       { heading: 'The idea' },
       { text: 'When people hear that there is oil underground, many imagine a big dark lake in a cave. It is nothing like that. Take a bucket of dry sand and slowly pour water into it. The water disappears, because it goes into the small gaps between the grains. Oil sits in rock in exactly the same way.' },

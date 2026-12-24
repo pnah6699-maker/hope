@@ -98,7 +98,6 @@
     id: 'surface-tension',
     group: 'Fluid mechanics',
     title: 'Surface tension',
-    needs: ['proportion'],
     blocks: [
       { heading: 'The idea' },
       { text: 'Some insects can walk on water. If you look closely, the surface bends under their feet like a trampoline, but it does not break. Water molecules like each other and pull on their neighbours. A molecule deep in the water is pulled equally from all sides. A molecule at the surface has no neighbours above it, so it is pulled inwards. The result is that the surface behaves like a thin stretched skin. How strong this skin is, we call <strong>surface tension</strong>, and we write it as $\\sigma$ (“sigma”).' },

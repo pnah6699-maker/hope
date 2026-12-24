@@ -1,53 +1,38 @@
 {
-  // Draws a block pressed into the ground. Arrows below it: length = pressure, one per 10 cm²,
-  // so all of them together always add up to the force.
-  function drawBlock(ctx, w, h, c, { force, area, maxForce, maxPressure, forceLabel, areaLabel, pressureLabel }) {
-    const share = force / area / maxPressure;
-    const ground = h * 0.52, sink = share * h * 0.13, blockH = h * 0.2;
-    const blockW = (area / 200) * w * 0.72, left = (w - blockW) / 2;
-    const bottom = ground + sink, top = bottom - blockH;
-
-    ctx.fillStyle = c.field;
-    ctx.fillRect(0, ground, w, h - ground);
-    ctx.fillStyle = c.soft;
-    ctx.fillRect(0, ground - 1, w, 2);
-    ctx.fillStyle = c.second;
-    ctx.fillRect(left, top, blockW, blockH);
-    ctx.fillStyle = c.bg;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(areaLabel, w / 2, top + blockH / 2);
-
-    const pushLength = (force / maxForce) * h * 0.2;
-    arrow(ctx, w / 2, top - pushLength, w / 2, top - 2, c.ink, 5);
-    ctx.fillStyle = c.ink;
-    ctx.textAlign = 'left';
-    ctx.fillText(forceLabel, w / 2 + 16, top - pushLength / 2);
-
-    const count = Math.round(area / 10), length = share * h * 0.29;
+  // A block pressed into soft ground (3-D). One red arrow for every 10 cm², so all arrows together are the force.
+  function drawBlock(ctx, w, h, c, view, { force, area, maxForce, maxPressure, forceLabel, areaLabel, pressureLabel }) {
+    const share = force / area / maxPressure, half = 0.75 * Math.sqrt(area / 200), sink = 0.2 * share, tall = 0.42;
+    const s = space(ctx, view, w / 2, h * 0.54, Math.min(h * 0.42, w * 0.24));
+    s.box([-1.55, -1.05, -0.95], [1.55, 1.05, 0], rockColour, { alpha: 0.32, edge: c.soft, width: 1 });
+    s.face([[-half, -half, -sink], [half, -half, -sink], [half, half, -sink], [-half, half, -sink]], c.accent, { alpha: 0.25 + 0.6 * share });
+    s.box([-half, -half, -sink], [half, half, tall - sink], '#2f93a3', { edge: c.ink });
+    const push = 0.25 + 0.6 * (force / maxForce);
+    s.arrow([0, 0, tall - sink + push], [0, 0, tall - sink + 0.02], c.ink, 8);
+    const count = Math.round(area / 10), across = Math.ceil(Math.sqrt(count)), rows = Math.ceil(count / across);
     for (let i = 0; i < count; i++) {
-      const x = left + ((i + 0.5) / count) * blockW;
-      arrow(ctx, x, bottom + 2, x, bottom + 2 + length, c.accent, 2.5);
+      const row = Math.floor(i / across), inRow = Math.min(across, count - row * across);
+      const x = (((i % across) + 0.5) / inRow) * 2 * half - half, y = ((row + 0.5) / rows) * 2 * half - half;
+      s.arrow([x, y, -sink - 0.02], [x, y, -sink - 0.06 - 0.62 * share], c.accent, 3);
     }
-    if (pressureLabel) {
-      ctx.fillStyle = c.accent;
-      ctx.fillText(pressureLabel, left + blockW + 10, bottom + 4 + length / 2);
-    }
+    s.text(forceLabel, [0, 0, tall - sink + push * 0.75], c.ink, 16, 0, 'left');
+    s.text(areaLabel, [half * s.front.x, 0, tall - sink], c.ink, 0, 0);
+    if (pressureLabel) s.text(pressureLabel, [half, 0, -sink - 0.3], c.accent, 20, 0);
+    s.keep([0, 0, 1.25]);
+    s.render(c.bg);
   }
 
   // ---------- The same push on a small or a large area ----------
   const pushOnGround = {
-    caption: 'Each red arrow is the push on one small patch of ground. Longer arrows mean more pressure.',
+    caption: 'Each red arrow is the push on one small patch of ground. Longer arrows and a deeper red mean more pressure.',
     smooth: true,
+    turn: { yaw: 0.5, pitch: 0.26 },
     controls: [
       { id: 'force', label: 'Force pushing down', min: 200, max: 600, step: 50, value: 400, unit: 'N' },
       { id: 'area', label: 'Area touching the ground', min: 50, max: 200, step: 10, value: 100, unit: 'cm²' },
     ],
-    draw(ctx, w, h, v, t, c, target) {
-      drawBlock(ctx, w, h, c, {
-        ...v, maxForce: 600, maxPressure: 600 / 50,
-        forceLabel: target.force + ' N', areaLabel: target.area + ' cm²',
-      });
+    draw(ctx, w, h, v, t, c, target, view) {
+      ctx.font = ctx.font.replace('16px', w < 500 ? '14px' : '17px');
+      drawBlock(ctx, w, h, c, view, { ...v, maxForce: 600, maxPressure: 600 / 50, forceLabel: target.force + ' N', areaLabel: target.area + ' cm²' });
       const m2 = target.area / 10000;
       return `Pressure = ${target.force} N ÷ ${m2.toFixed(3)} m² = ${(target.force / m2 / 1000).toFixed(1)} kPa`;
     },
@@ -57,14 +42,39 @@
   const derivationBlock = {
     caption: 'Watch the length of the red arrows. That is the pressure.',
     smooth: true,
-    draw(ctx, w, h, v, t, c, target) {
+    turn: { yaw: 0.5, pitch: 0.26 },
+    draw(ctx, w, h, v, t, c, target, view) {
       ctx.font = 'italic ' + ctx.font.replace('16px', '20px');
-      const f = target.force / 200, a = target.area / 100, p = f / a;
-      const label = (n, letter) => (n === 1 ? '' : n) + letter;
-      drawBlock(ctx, w, h, c, {
-        ...v, maxForce: 400, maxPressure: 400 / 100,
-        forceLabel: label(f, 'F'), areaLabel: label(a, 'A'), pressureLabel: label(p, 'P'),
-      });
+      const f = target.force / 200, a = target.area / 100, p = f / a, label = (n, letter) => (n === 1 ? '' : n) + letter;
+      drawBlock(ctx, w, h, c, view, { ...v, maxForce: 400, maxPressure: 400 / 100, forceLabel: label(f, 'F'), areaLabel: label(a, 'A'), pressureLabel: label(p, 'P') });
+    },
+  };
+
+  // ---------- Real pressures on one long scale (2-D) ----------
+  const places = [['a coin lying on a table', 100], ['an apple in your hand', 700], ['a book on a table', 1500], ['water, 1 m deep', 9810], ['the air around you', 101300], ['the air in a car tyre', 330000], ['a diver at 40 m', 503000], ['water from a pressure washer', 1.2e7], ['an oil reservoir, 3 km deep', 3e7]];
+  const units = [['Pa', 1], ['kPa', 1e3], ['bar', 1e5], ['psi', 6895]];
+  const scaleOfPressure = {
+    caption: 'Every step to the right is ten times more pressure. Typical values; the air in the tyre, at the diver and in the reservoir includes the air pressure around us.',
+    smooth: true,
+    controls: [
+      { id: 'i', label: 'Example', min: 0, max: places.length - 1, step: 1, value: 4, unit: '' },
+      { id: 'unit', label: 'Unit', value: 1, options: units.map(([label], value) => ({ value, label })) },
+    ],
+    draw(ctx, w, h, v, t, c, target) {
+      const left = w * 0.06, right = w * 0.95, y = h * 0.62, X = p => left + ((Math.log10(p) - 1.6) / 6.4) * (right - left), small = w < 500;
+      const a = places[Math.floor(v.i)][1], b = places[Math.min(places.length - 1, Math.ceil(v.i))][1], now = a * (b / a) ** (v.i % 1);
+      const shade = ctx.createLinearGradient(left, 0, right, 0); shade.addColorStop(0, '#9fd3dc'); shade.addColorStop(0.55, '#f7c600'); shade.addColorStop(1, '#c8202f');
+      ctx.fillStyle = shade; ctx.beginPath(); ctx.roundRect(left, y - h * 0.045, right - left, h * 0.09, 8); ctx.fill();
+      ctx.fillStyle = c.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = ctx.font.replace('16px', small ? '11px' : '14px');
+      const [name, size] = units[target.unit], write = p => { const n = p / size; return n >= 1000 ? Math.round(+n.toPrecision(3)).toLocaleString('en') : +n.toPrecision(2) + ''; };
+      for (let q = 2; q <= 7; q++) { ctx.fillRect(X(10 ** q) - 1, y + h * 0.045, 2, 8); ctx.fillText(write(10 ** q), X(10 ** q), y + h * 0.11); }
+      ctx.fillText(name, right, y + h * 0.18);
+      places.forEach(([, p], i) => { ctx.beginPath(); ctx.arc(X(p), y, i === target.i ? 9 : 5, 0, 2 * Math.PI); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = '#1b1a17'; ctx.lineWidth = 2; ctx.stroke(); });
+      arrow(ctx, X(now), h * 0.36, X(now), y - h * 0.06, c.accent, 6);
+      ctx.font = 'bold ' + ctx.font.replace(/\d+px/, small ? '15px' : '22px'); ctx.fillStyle = c.ink;
+      const words = places[target.i][0], half = ctx.measureText(words).width / 2 + 8;
+      ctx.fillText(words, Math.min(w - half, Math.max(half, X(now))), h * 0.27);
+      return `${words[0].toUpperCase() + words.slice(1)}: about ${write(places[target.i][1])} ${name}`;
     },
   };
 
@@ -161,108 +171,58 @@
     },
   };
 
-  // ---------- Molecules hitting the walls, with a gauge driven by the hits ----------
-  const molecules = Array.from({ length: 80 }, (_, i) => {
-    const angle = i * 2.4 + 0.5; // spread the directions evenly
-    return { x: (i * 0.618 + 0.3) % 1, y: (i * 0.755 + 0.2) % 1, vx: Math.cos(angle), vy: Math.sin(angle) };
+  // ---------- Molecules hitting the walls of a box, with a gauge driven by the hits (3-D) ----------
+  const molecules = Array.from({ length: 80 }, (_, i) => { // directions spread evenly over a ball
+    const up = 1 - (2 * (i * 0.618 % 1)), round = Math.sqrt(1 - up * up), turn = i * 2.4;
+    return { p: [(i * 0.8192) % 1, (i * 0.671) % 1, (i * 0.5497) % 1], d: [round * Math.cos(turn), round * Math.sin(turn), up] };
   });
-  let hits = [], lastSeconds = 0, reading = 1;
+  const tick = stopwatch(), sides = [1.7, 1.2, 1.2];
+  let hits = [], reading = 1;
   const box = {
-    caption: 'Dots are gas molecules. Each red arrow is one hit on a wall, and the hits move the needle. It trembles because there are only a few molecules here; real gas has so many that the needle looks still.',
+    caption: 'Dots are gas molecules. A red flash is one hit on a wall, and the hits move the needle. It trembles because there are only a few molecules here. Real gas has so many that the needle looks still.',
     animate: true,
+    turn: { yaw: 0.45, pitch: 0.28 },
     controls: [
       { id: 'number', label: 'Number of molecules', min: 10, max: 80, step: 10, value: 40 },
       { id: 'speed', label: 'Their speed', min: 0.5, max: 2, step: 0.5, value: 1, unit: '× starting speed' },
     ],
-    draw(ctx, w, h, v, t, c) {
-      const dt = Math.min(Math.max(t - lastSeconds, 0), 0.1);
-      if (t < lastSeconds) { hits = []; reading = 1; } // the lesson was opened again
-      lastSeconds = t;
-      const pad = 34, r = 5, dial = Math.min(w * 0.3, 230);
-      const x0 = pad + r, y0 = pad + r, bw = w - dial - 2 * x0, bh = h - 2 * y0;
-      const perSecond = v.speed * h * 0.4, step = dt * perSecond;
-      const moving = molecules.slice(0, v.number);
-
-      // Push of each hit, spread over the walls it can land on, averaged over the two directions.
-      let push = 0;
-      const hit = (x, y, dx, dy) => {
-        hits.push({ x, y, dx, dy, t });
-      };
-      for (const m of moving) {
-        m.x += (m.vx * step) / bw;
-        m.y += (m.vy * step) / bh;
-        if (m.x < 0 || m.x > 1) {
-          const side = m.x < 0 ? 0 : 1;
-          m.x = side ? 2 - m.x : -m.x;
-          m.vx = -m.vx;
-          push += (Math.abs(m.vx) * perSecond) / bh / 2;
-          hit(side, m.y, side ? 1 : -1, 0);
-        }
-        if (m.y < 0 || m.y > 1) {
-          const side = m.y < 0 ? 0 : 1;
-          m.y = side ? 2 - m.y : -m.y;
-          m.vy = -m.vy;
-          push += (Math.abs(m.vy) * perSecond) / bw / 2;
-          hit(m.x, side, 0, side ? 1 : -1);
+    draw(ctx, w, h, v, t, c, target, view) {
+      const { dt, again } = tick(t);
+      if (again) { hits = []; reading = 1; }
+      const pace = 1.1 * v.speed, moving = molecules.slice(0, v.number), volume = sides[0] * sides[1] * sides[2];
+      let push = 0; // momentum given to the walls, for each unit of area, averaged over the three directions
+      for (const m of moving) for (let k = 0; k < 3; k++) {
+        m.p[k] += (m.d[k] * pace * dt) / sides[k];
+        if (m.p[k] < 0 || m.p[k] > 1) {
+          const wall = m.p[k] < 0 ? 0 : 1;
+          m.p[k] = wall ? 2 - m.p[k] : -m.p[k]; m.d[k] = -m.d[k];
+          push += (Math.abs(m.d[k]) * pace * sides[k]) / volume / 3;
+          hits.push({ p: m.p.map((q, j) => (j === k ? wall : q)), k, t });
         }
       }
-      if (dt) {
-        const starting = (40 * (h * 0.4) ** 2) / (2 * bw * bh);
-        const memory = 2; // seconds of hits the needle averages over
-        reading = reading * Math.exp(-dt / memory) + push / starting / memory;
+      if (dt) { const memory = 2, starting = (40 * 1.1 ** 2) / (3 * volume); reading = reading * Math.exp(-dt / memory) + push / starting / memory; }
+      hits = hits.filter(q => t - q.t < 0.35);
+      const s = space(ctx, view, w * 0.35, h * 0.5, Math.min(h * 0.46, w * 0.24)), at = p => p.map((q, k) => (q - 0.5) * sides[k]);
+      s.box([-0.85, -0.6, -0.6], [0.85, 0.6, 0.6], c.second, { alpha: 0.06, edge: c.ink, width: 2 });
+      for (const m of moving) s.ball(at(m.p.map(q => 0.03 + 0.94 * q)), 0.045, '#2f93a3');
+      for (const q of hits) {
+        const r = 0.05 + 0.28 * (t - q.t), [a, b] = [0, 1, 2].filter(k => k !== q.k), o = at(q.p);
+        s.face(Array.from({ length: 10 }, (_, i) => { const n = o.slice(); n[a] += r * Math.cos((i * Math.PI) / 5); n[b] += r * Math.sin((i * Math.PI) / 5); return n; }), c.accent, { alpha: 0.75 * (1 - (t - q.t) / 0.35) });
       }
-      hits = hits.filter(k => t - k.t < 0.4);
-
-      ctx.strokeStyle = c.ink;
-      ctx.lineWidth = 4;
-      ctx.strokeRect(pad - 2, pad - 2, bw + 2 * r + 4, bh + 2 * r + 4);
-      ctx.fillStyle = c.second;
-      for (const m of moving) {
-        ctx.beginPath();
-        ctx.arc(x0 + m.x * bw, y0 + m.y * bh, r, 0, 2 * Math.PI);
-        ctx.fill();
-      }
-      for (const k of hits) {
-        const x = x0 + k.x * bw + k.dx * (r + 5), y = y0 + k.y * bh + k.dy * (r + 5);
-        const length = 10 + 6 * v.speed;
-        ctx.globalAlpha = 1 - (t - k.t) / 0.4;
-        arrow(ctx, x, y, x + k.dx * length, y + k.dy * length, c.accent, 3);
-      }
-      ctx.globalAlpha = 1;
+      s.render(c.bg);
 
       // Gauge from 0 to 8 times the starting pressure.
-      const gx = w - dial / 2 - 4, gy = h * 0.47, gr = dial * 0.34;
-      const turn = n => Math.PI * (0.75 + 1.5 * Math.min(n / 8, 1.04));
-      ctx.strokeStyle = c.ink;
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.arc(gx, gy, gr, turn(0), turn(8));
-      ctx.stroke();
-      ctx.font = ctx.font.replace('16px', dial < 150 ? '13px' : '16px');
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = c.ink;
-      ctx.lineWidth = 2;
-      for (let n = 0; n <= 8; n++) {
-        const cos = Math.cos(turn(n)), sin = Math.sin(turn(n)), inner = gr * (n % 2 ? 0.9 : 0.82);
-        ctx.beginPath();
-        ctx.moveTo(gx + cos * inner, gy + sin * inner);
-        ctx.lineTo(gx + cos * gr, gy + sin * gr);
-        ctx.stroke();
-        if (n % 2 === 0) ctx.fillText(n, gx + cos * (gr + 13), gy + sin * (gr + 13));
-      }
+      const gx = w * 0.83, gy = h * 0.46, gr = Math.min(w * 0.115, h * 0.24), turn = n => Math.PI * (0.75 + 1.5 * Math.min(n / 8, 1.04));
+      ctx.lineCap = 'butt';
+      for (let n = 0; n < 8; n++) { ctx.strokeStyle = `hsl(${190 - 23 * n} 60% 48%)`; ctx.lineWidth = 7; ctx.beginPath(); ctx.arc(gx, gy, gr, turn(n), turn(n + 1)); ctx.stroke(); }
+      ctx.font = ctx.font.replace('16px', w < 500 ? '12px' : '16px'); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = c.ink;
+      for (let n = 0; n <= 8; n += 2) ctx.fillText(n, gx + Math.cos(turn(n)) * (gr + 15), gy + Math.sin(turn(n)) * (gr + 14));
       const a = turn(reading);
-      arrow(ctx, gx, gy, gx + Math.cos(a) * gr * 0.78, gy + Math.sin(a) * gr * 0.78, c.accent, 4);
-      ctx.beginPath();
-      ctx.arc(gx, gy, 6, 0, 2 * Math.PI);
-      ctx.fill();
-      ctx.fillStyle = c.ink;
-      ctx.fillText('Pressure', gx, gy + gr + 30);
-
-      const settles = (v.number / 40) * v.speed ** 2; // ideal gas: number × speed²
-      return settles === 1
-        ? 'The needle settles around 1, the starting pressure.'
-        : `The needle settles around ${+settles.toFixed(2)} times the starting pressure.`;
+      arrow(ctx, gx, gy, gx + Math.cos(a) * gr * 0.8, gy + Math.sin(a) * gr * 0.8, c.accent, 5);
+      ctx.fillStyle = c.ink; ctx.beginPath(); ctx.arc(gx, gy, 6, 0, 2 * Math.PI); ctx.fill();
+      ctx.fillText('Pressure', gx, gy + gr + 28);
+      const settles = (v.number / 40) * v.speed ** 2; // number × speed²
+      return settles === 1 ? 'The needle settles around 1, the starting pressure.' : `The needle settles around ${+settles.toFixed(2)} times the starting pressure.`;
     },
   };
 
@@ -363,7 +323,6 @@
     id: 'pressure',
     group: 'Fluid mechanics',
     title: 'Pressure',
-    needs: ['proportion'],
     blocks: [
       { heading: 'The idea' },
       { text: 'Press your palm flat on a table. Now push just as hard with only the tip of one finger. You are using the same strength, but your fingertip starts to hurt and your palm does not. Why? With your palm, the push is spread over a large area, so every small piece of skin takes only a little of it. With your fingertip, the whole push lands on one tiny spot.' },
@@ -392,6 +351,8 @@
         { maths: '1\\ \\text{bar} = 100\\,000\\ \\text{Pa}', why: 'Close to the pressure of the air around you at sea level.' },
         { maths: '1\\ \\text{psi} \\approx 6895\\ \\text{Pa}', why: 'Pounds per square inch. The air around you is about 14.7 psi.' },
       ] },
+
+      { figure: scaleOfPressure },
 
       { heading: 'Example' },
       { text: 'Think of a person who weighs 60 kg. The floor has to carry their weight, which is $F = 60 \\times 9.81 \\approx 589\\ \\text{N}$. In flat shoes, about 300 cm² of shoe touches the floor. Standing only on two narrow heels, it is about 2 cm². The person has not become any heavier, but look what happens to the floor.' },

@@ -48,9 +48,22 @@ function makeFigure(spec) {
   const caption = el('figcaption');
   const readout = el('strong');
   const note = el('span');
-  note.textContent = spec.caption + (spec.turn ? ' Drag the picture sideways to turn it.' : '');
+  const slider = !spec.turn && (spec.controls || []).find(c => !c.options); // what dragging inside a flat picture moves
+  note.textContent = spec.caption + (spec.turn ? ' Drag the picture sideways to turn it.' : slider ? ' You can also drag inside the picture.' : '');
   caption.append(readout, note);
   fig.append(canvas, controls, caption);
+
+  // Enlarge: the figure fills the window until it is closed again.
+  const enlarge = el('button', 'enlarge', 'Enlarge');
+  enlarge.type = 'button';
+  const setBig = big => {
+    fig.classList.toggle('big', big);
+    document.body.classList.toggle('locked', big);
+    enlarge.textContent = big ? 'Close' : 'Enlarge';
+  };
+  enlarge.addEventListener('click', () => setBig(!fig.classList.contains('big')));
+  fig.addEventListener('keydown', e => { if (e.key === 'Escape' && fig.classList.contains('big')) { setBig(false); enlarge.focus(); } });
+  fig.append(enlarge);
 
   const values = { ...spec.start }; // what the controls say
   let shown = { ...values };        // what is drawn
@@ -58,6 +71,7 @@ function makeFigure(spec) {
   let seconds = 0, last = 0, frame = 0, visible = false;
   let playing = !!spec.animate && !reducedMotion.matches;
   const view = spec.turn && { yaw: 0.5, pitch: 0.4, ...spec.turn };
+  let swing = view && !reducedMotion.matches ? 1 : 0;
 
   function draw() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -77,7 +91,13 @@ function makeFigure(spec) {
     const dt = Math.min(Math.max(now - last, 0) / 1000, 0.1);
     last = now;
     if (playing) seconds += dt;
-    const gliding = glide(dt);
+    let gliding = glide(dt);
+    if (swing > 0) { // the first time a 3-D picture is seen it swings a little, to show that it can be turned
+      const before = Math.sin((1 - swing) * 2 * Math.PI);
+      swing = Math.max(0, swing - dt / 2.4);
+      view.yaw += 0.22 * (Math.sin((1 - swing) * 2 * Math.PI) - before);
+      gliding = true;
+    }
     draw();
     if (playing || gliding) frame = requestAnimationFrame(tick);
   }
@@ -101,6 +121,7 @@ function makeFigure(spec) {
   }
   if (view) {
     const turnBy = (sideways, up) => {
+      swing = 0;
       view.yaw += sideways;
       view.pitch = Math.min(1.4, Math.max(0.05, view.pitch + up));
       if (!frame) draw();
@@ -119,6 +140,33 @@ function makeFigure(spec) {
       const step = { ArrowLeft: [-0.1, 0], ArrowRight: [0.1, 0], ArrowUp: [0, -0.1], ArrowDown: [0, 0.1] }[e.key];
       if (step) { e.preventDefault(); turnBy(...step); }
     });
+  }
+  // Dragging sideways in a flat picture moves its slider. With grab: [from, to] (shares of the width that
+  // stand for the lowest and highest value) the value follows the pointer exactly.
+  const inputs = {};
+  if (slider) {
+    const { id, min, max, step } = slider;
+    let from = null;
+    const put = value => {
+      const input = inputs[id], fixed = Math.min(max, Math.max(min, min + Math.round((value - min) / step) * step));
+      if (+input.value === +fixed.toFixed(6)) return;
+      input.value = fixed;
+      input.dispatchEvent(new Event('input'));
+    };
+    const follow = e => {
+      const box = canvas.getBoundingClientRect(), share = (e.clientX - box.left) / box.width;
+      if (spec.grab) put(min + ((share - spec.grab[0]) / (spec.grab[1] - spec.grab[0])) * (max - min));
+      else put(from.value + (share - from.share) * (max - min));
+    };
+    canvas.className = 'slide';
+    canvas.addEventListener('pointerdown', e => {
+      const box = canvas.getBoundingClientRect();
+      from = { share: (e.clientX - box.left) / box.width, value: values[id] };
+      canvas.setPointerCapture(e.pointerId);
+      if (spec.grab) follow(e);
+    });
+    canvas.addEventListener('pointermove', e => { if (from) follow(e); });
+    for (const end of ['pointerup', 'pointercancel']) canvas.addEventListener(end, () => { from = null; });
   }
   fig.setValues = next => { Object.assign(values, next); changed(); };
 
@@ -143,7 +191,7 @@ function makeFigure(spec) {
     }
     const label = el('label');
     const out = el('output');
-    const input = el('input');
+    const input = inputs[c.id] = el('input');
     const show = () => { out.textContent = values[c.id] + (c.unit ? (c.unit === '°' ? '' : ' ') + c.unit : ''); };
     Object.assign(input, { type: 'range', id: prefix + '-' + c.id, min: c.min, max: c.max, step: c.step, value: c.value });
     input.addEventListener('input', () => { values[c.id] = +input.value; show(); changed(); });
@@ -357,7 +405,8 @@ function space(ctx, view, cx, cy, scale) {
         ctx.restore();
       } });
     },
-    // options: alpha, edge (line colour), width, shade (0 to 1, darker), mark (a line drawn on the face)
+    // options: alpha, edge (line colour), width, shade (0 to 1, darker), mark (a line drawn on the face),
+    // under (a floor: in a surface picture it is painted before everything else)
     face(points, fill, options = {}) {
       const face = addFace(points, points.map(() => false), fill, options);
       extent.push(...points);
@@ -452,7 +501,7 @@ function space(ctx, view, cx, cy, scale) {
 
       ctx.lineJoin = 'round';
       if (surface) {
-        const back = i => { const p = i.points ? middle(i.points) : i.p || mix(i.a, i.b, 0.5); return p[0] * sinY + p[1] * cosY; };
+        const back = i => { if (i.options && i.options.under) return Infinity; const p = i.points ? middle(i.points) : i.p || mix(i.a, i.b, 0.5); return p[0] * sinY + p[1] * cosY; };
         items.sort((a, b) => back(b) - back(a)).forEach(i => i.paint());
       } else paint(items);
       ctx.globalAlpha = 1;
@@ -522,6 +571,7 @@ const blocks = {
       const item = el('li');
       item.append(maths(steps[at].maths), prose(steps[at].why));
       now.replaceChildren(item);
+      fitMaths(node);
       earlier.hidden = !at;
       if (steps[at].set) fig.setValues(steps[at].set);
       button.textContent = at === steps.length - 1 ? 'Start again' : 'Next step';
@@ -567,6 +617,15 @@ const blocks = {
   },
 };
 
+// Long equations get smaller until they fit (down to two thirds); what is still too long can be scrolled.
+function fitMaths(root) {
+  for (const node of root.querySelectorAll('.equation .maths, .steps .maths')) {
+    node.style.fontSize = '';
+    if (node.clientWidth && node.scrollWidth > node.clientWidth + 1) node.style.fontSize = Math.max(66, Math.floor((97 * node.clientWidth) / node.scrollWidth)) + '%';
+  }
+}
+addEventListener('resize', () => fitMaths(document));
+
 function showLesson(lesson) {
   const page = $('lesson');
   page.append(el('h1', '', lesson.title));
@@ -576,6 +635,18 @@ function showLesson(lesson) {
     const type = Object.keys(blocks).find(k => k in b);
     if (type) page.append(blocks[type](b));
     else console.error('Unknown block in lesson', lesson.id, b);
+  }
+  // A long lesson starts with a list of its sections.
+  const heads = [...page.querySelectorAll('h2')];
+  if (heads.length > 7) {
+    const list = el('div', 'contents');
+    for (const head of heads) {
+      const button = el('button', '', head.textContent);
+      button.type = 'button';
+      button.addEventListener('click', () => head.scrollIntoView({ behavior: reducedMotion.matches ? 'auto' : 'smooth' }));
+      list.append(button);
+    }
+    heads[0].before(list);
   }
   const i = lessons.indexOf(lesson);
   const pager = el('div', 'pager');
@@ -588,6 +659,7 @@ function showLesson(lesson) {
   if (lessons[i - 1]) link(lessons[i - 1], 'Previous: ');
   if (lessons[i + 1]) link(lessons[i + 1], 'Next: ');
   page.append(pager);
+  fitMaths(page);
 }
 
 // The groups in the order in which they first appear: [name, its lessons].
@@ -660,6 +732,7 @@ function route() {
 
   document.title = lesson ? lesson.title : 'Where equations come from';
   closeMenus();
+  document.body.classList.remove('locked');
   for (const a of document.querySelectorAll('#menu a')) {
     if (lesson && a.hash === '#' + lesson.id) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');

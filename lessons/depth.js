@@ -11,118 +11,50 @@
     return n.toFixed(n < 10 ? 1 : 0) + ' kPa';
   };
 
-  // ---------- Layers of water stacked in a tank ----------
+  // ---------- Layers of water stacked in a tank (3-D) ----------
   const layers = {
-    caption: 'Each red arrow is the weight of one layer. Every layer passes on the push of all the layers above it.',
+    caption: 'Every layer rests on the one below. Each red arrow is the weight of one layer. The deeper the layer, the more arrows it has to carry.',
     smooth: true,
-    controls: [{ id: 'count', label: 'Layers of water', min: 1, max: 6, step: 1, value: 3 }],
-    draw(ctx, w, h, v, t, c, target) {
-      const size = h * 0.125, wide = Math.min(w * 0.42, h * 0.75), left = w * 0.5 - wide / 2, floor = h * 0.86;
-      ctx.fillStyle = c.soft;
-      ctx.fillRect(left - wide * 0.12, floor, wide * 1.24, h - floor);
-      textSize(ctx, w, 13, 16);
-      ctx.textBaseline = 'middle';
-
-      const all = Math.ceil(v.count - 0.01);
-      const arrows = (count, y, colour) => {
-        for (let k = 0; k < count; k++) {
-          const x = left + ((k + 0.5) / count) * wide;
-          arrow(ctx, x, y + size * 0.12, x, y + size * 0.8, colour, 3);
-        }
-      };
+    turn: { yaw: 0.45, pitch: 0.24 },
+    controls: [{ id: 'count', label: 'Layers of water', min: 1, max: 6, step: 1, value: 4 }],
+    draw(ctx, w, h, v, t, c, target, view) {
+      const s = space(ctx, view, w * 0.47, h * 0.52, Math.min(h * 0.4, w * 0.27)), r = 0.72, thick = 0.29, low = -0.95, all = Math.ceil(v.count - 0.01);
+      s.box([-r, -r, low], [r, r, low + 6.2 * thick], null, { edge: c.ink, width: 2 });
+      ctx.font = ctx.font.replace('16px', w < 500 ? '13px' : '16px');
       for (let i = 0; i < all; i++) {
-        const part = Math.min(1, v.count - i); // a new layer drops in from above
-        const y = floor - (i + 1) * size - (1 - part) ** 2 * size * 1.5, above = target.count - 1 - i;
-        ctx.globalAlpha = part;
-        ctx.fillStyle = c.second;
-        ctx.globalAlpha = part * 0.4;
-        ctx.fillRect(left, y, wide, size);
-        ctx.globalAlpha = part;
-        ctx.strokeStyle = c.second;
-        ctx.lineWidth = 2;
-        ctx.strokeRect(left, y, wide, size);
-        if (above >= 0) {
-          arrows(above, y, c.accent);
-          ctx.fillStyle = c.ink;
-          ctx.textAlign = 'left';
-          ctx.fillText(above ? `carries ${above}` : 'carries 0', left + wide + 14, y + size / 2);
-        }
-        ctx.globalAlpha = 1;
+        const part = Math.min(1, v.count - i), z = low + i * thick + (1 - part) ** 2 * 0.8, above = target.count - 1 - i;
+        s.box([-r, -r, z + 0.01], [r, r, z + thick - 0.01], '#2f93a3', { alpha: (0.25 + 0.09 * Math.max(0, above)) * part, edge: c.second, width: 1 });
+        for (let k = 0; k < above; k++) { const x = ((k + 0.5) / above) * 2 * r - r; s.arrow([x, 0, z + thick * 0.92], [x, 0, z + thick * 0.2], c.accent, 4); }
+        if (above >= 0) s.text(`carries ${above}`, [r, r * s.front.y, z + thick / 2], c.ink, 12, 0, 'left');
       }
-      ctx.strokeStyle = c.ink;
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(left - 2, floor - size * 6.3);
-      ctx.lineTo(left - 2, floor);
-      ctx.lineTo(left + wide + 2, floor);
-      ctx.lineTo(left + wide + 2, floor - size * 6.3);
-      ctx.stroke();
-      arrows(target.count, floor, '#f7c600');
-      const n = target.count;
-      return `The floor carries ${n} layer${n > 1 ? 's' : ''}.`;
+      for (let k = 0; k < target.count; k++) { const x = ((k + 0.5) / target.count) * 2 * r - r; s.arrow([x, r * s.front.y, low - 0.03], [x, r * s.front.y, low - 0.24], '#e0a400', 4); }
+      s.keep([0, r * s.front.y, low - 0.26]);
+      s.render(c.bg);
+      return `The floor carries ${target.count} layer${target.count > 1 ? 's' : ''}.`;
     },
   };
 
-  // ---------- A column of water, driven by the derivation ----------
-  const specks = Array.from({ length: 48 }, (_, i) => ({ x: (i * 0.618 + 0.3) % 1, y: (i + 0.5) / 48 }));
+  // ---------- A column of water, driven by the derivation (3-D) ----------
+  const specks = Array.from({ length: 60 }, (_, i) => [(i * 0.8192) % 1, (i * 0.671) % 1, (i * 0.5497) % 1]);
   const column = {
     caption: 'One column of still water inside a larger tank. Its bottom is at the depth h.',
     smooth: true,
-    draw(ctx, w, h, v, t, c, target) {
-      const surface = h * 0.12, bottom = h * 0.66, tall = bottom - surface;
-      const one = Math.min(w * 0.2, h * 0.36), wide = one * v.area, left = w / 2 - wide / 2;
-      ctx.font = 'italic ' + ctx.font.replace('16px', w < 500 ? '18px' : '20px');
-      ctx.textBaseline = 'middle';
-      ctx.fillStyle = c.second;
-      ctx.globalAlpha = 0.18;
-      ctx.fillRect(0, surface, w, h - surface);
-      ctx.globalAlpha = 0.35;
-      ctx.fillRect(left, surface, wide, tall);
-      ctx.globalAlpha = 1;
-      ctx.fillRect(0, surface - 1, w, 3);
-      ctx.strokeStyle = c.ink;
-      ctx.lineWidth = 2;
-      ctx.strokeRect(left, surface, wide, tall);
-
-      ctx.fillStyle = c.second;
-      ctx.globalAlpha = v.mass;
-      for (const p of specks) dot(ctx, left + 6 + p.x * (wide - 12), surface + 4 + p.y * (tall - 8), 3);
-      ctx.globalAlpha = 1;
-
-      // Depth on the left, area along the bottom.
-      const side = left - 16, mid = (surface + bottom) / 2;
-      arrow(ctx, side, mid - 14, side, surface + 2, c.ink, 2);
-      arrow(ctx, side, mid + 14, side, bottom, c.ink, 2);
-      ctx.fillStyle = c.ink;
-      ctx.textAlign = 'center';
-      ctx.fillText('h', side, mid);
-      ctx.fillRect(left, bottom - 2, wide, 5);
-      ctx.textAlign = 'left';
-      ctx.fillText(target.area === 1 ? 'A' : '2A', left + wide + 10, bottom);
-
-      if (v.weight > 0.01) {
-        const top = surface + tall * 0.12, long = tall * 0.36 * v.area;
-        ctx.globalAlpha = v.weight;
-        arrow(ctx, w / 2, top, w / 2, top + long, c.ink, 6);
-        const words = target.area === 1 ? 'mg' : '2mg';
-        ctx.strokeStyle = c.bg; // a halo keeps the label readable on top of the dots
-        ctx.lineWidth = 5;
-        ctx.lineJoin = 'round';
-        ctx.strokeText(words, w / 2 + 12, top + long * 0.35);
-        ctx.fillStyle = c.ink;
-        ctx.fillText(words, w / 2 + 12, top + long * 0.35);
-      }
-      if (v.press > 0.01) {
-        ctx.globalAlpha = v.press;
-        const count = Math.round(4 * target.area);
-        for (let i = 0; i < count; i++) {
-          const x = left + ((i + 0.5) / count) * wide;
-          arrow(ctx, x, bottom + 7, x, bottom + 7 + h * 0.17, c.accent, 3);
-        }
-        ctx.fillStyle = c.accent;
-        ctx.fillText('P', left + wide + 10, bottom + h * 0.13);
-      }
-      ctx.globalAlpha = 1;
+    turn: { yaw: 0.45, pitch: 0.22 },
+    draw(ctx, w, h, v, t, c, target, view) {
+      ctx.font = 'italic ' + ctx.font.replace('16px', w < 500 ? '17px' : '20px');
+      const s = space(ctx, view, w / 2, h * 0.5, Math.min(h * 0.4, w * 0.25)), half = 0.3 * v.area, deep = 0.3, top = 0.95, low = -0.45;
+      s.box([-1.5, -0.85, -1.05], [1.5, 0.85, top], c.second, { alpha: 0.1, edge: c.second, width: 1 });
+      s.box([-half, -deep, low], [half, deep, top], '#2f93a3', { alpha: 0.32, edge: c.ink });
+      if (v.mass > 0.02) for (const [x, y, z] of specks) s.ball([(2 * x - 1) * half * 0.92, (2 * y - 1) * deep * 0.92, low + 0.05 + z * (top - low - 0.1)], 0.03, c.second, v.mass);
+      if (v.weight > 0.02) s.arrow([0, 0, 0.7], [0, 0, 0.7 - 0.45 * v.area * v.weight], c.ink, 8);
+      if (v.press > 0.02) for (let i = 0; i < 2 * target.area; i++) for (const y of [-0.15, 0.15]) { const x = ((i + 0.5) / (2 * target.area)) * 2 * half - half; s.arrow([x, y, low - 0.03], [x, y, low - 0.03 - 0.42 * v.press], c.accent, 4); }
+      const edge = -half - 0.16;
+      s.line([edge, 0, top], [edge, 0, low], c.ink, 2); s.line([edge - 0.06, 0, top], [edge + 0.06, 0, top], c.ink, 2); s.line([edge - 0.06, 0, low], [edge + 0.06, 0, low], c.ink, 2);
+      s.text('h', [edge, 0, (top + low) / 2], c.ink, -13);
+      s.text(target.area === 1 ? 'A' : '2A', [half, 0, low], c.ink, 18, 0);
+      if (target.weight) s.text(target.area === 1 ? 'mg' : '2mg', [0, 0, 0.5], c.ink, 15, 0, 'left');
+      if (target.press) s.text('P', [half, 0, low - 0.3], c.accent, 20, 0);
+      s.render(c.bg);
     },
   };
 
@@ -355,7 +287,6 @@
     id: 'depth',
     group: 'Fluid mechanics',
     title: 'Pressure and depth',
-    needs: ['proportion'],
     blocks: [
       { heading: 'The idea' },
       { text: 'If you have ever dived to the bottom of a deep pool, you know the feeling: your ears start to hurt. Near the surface everything was fine. The water down there is the same water. So why does it press harder?' },
@@ -378,7 +309,6 @@
       { text: 'You may ask: what about the water around the column? It does push on it, but only from the sides. A push from the side cannot carry any weight. So all of it rests on the bottom.' },
       { text: 'We also used one single density for the whole column. For liquids this is fine, because they are so hard to squeeze that the water at the bottom is almost exactly as dense as the water at the top.' },
 
-      { heading: 'Units' },
       { equation: '\\frac{\\text{kg}}{\\text{m}^3} \\times \\frac{\\text{N}}{\\text{kg}} \\times \\text{m} = \\frac{\\text{N}}{\\text{m}^2} = \\text{Pa}', note: 'The kilograms cancel, and one of the three metres cancels. What is left is force over area, which is pressure.' },
 
       { heading: 'Adding the air' },

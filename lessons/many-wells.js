@@ -121,11 +121,42 @@
     },
   };
 
+  // ---------- A sealed fault and its image well (2-D) ----------
+  const turnstile = stopwatch(), grains = Array.from({ length: 220 }, (_, i) => ({ x: ((i * 0.7549) % 1) * 1.1 - 0.95, y: ((i * 0.5698) % 1) - 0.5, age: (i * 0.37) % 1 }));
+  const fault = {
+    caption: 'A map from above. Black: a real well that takes oil out. The thick line is a wall in the rock that nothing can cross.',
+    animate: true,
+    smooth: true,
+    controls: [
+      { id: 'far', label: 'Distance from the well to the wall', min: 10, max: 60, step: 5, value: 30, unit: '%' },
+      { id: 'show', label: 'Picture', value: 0, options: [{ value: 0, label: 'The real rock' }, { value: 1, label: 'With the image well' }] },
+    ],
+    draw(ctx, w, h, v, t, c, target) {
+      const d = v.far / 100, wall = 0.18, wells = [[wall - d, 0, 1], [wall + d, 0, 1]], X = x => w / 2 + x * h, Y = y => h / 2 + y * h, half = w / h / 2, nx = 64, ny = Math.round((nx * h) / w), cw = w / nx, ch = h / ny;
+      for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
+        const x = ((i + 0.5) * cw - w / 2) / h, hidden = !target.show && x > wall, p = pressure(wells, x, ((j + 0.5) * ch - h / 2) / h);
+        ctx.fillStyle = hidden ? '#8d8268' : `hsl(${target.show && x > wall ? 30 : 190} ${target.show && x > wall ? 30 : 48}% ${Math.round(26 + Math.round(Math.min(1, Math.max(0, 1 + (p - 0.3) * 0.24)) * 14) * 4.2)}%)`;
+        ctx.fillRect(i * cw, j * ch, cw + 1, ch + 1);
+      }
+      const { dt } = turnstile(t); ctx.fillStyle = ctx.strokeStyle = '#b01624'; ctx.lineWidth = Math.max(1.5, h * 0.004);
+      for (const q of grains) {
+        const [a, b] = velocity(wells, q.x, q.y), size = Math.hypot(a, b) || 1, pace = Math.min(0.5, 0.05 * size) / size, tail = Math.min(0.06, 0.012 * size) / size;
+        q.x += a * pace * dt; q.y += b * pace * dt; q.age += dt * 0.16;
+        if (q.age > 1 || Math.hypot(q.x - wells[0][0], q.y) < 0.03 || q.x > wall || Math.abs(q.y) > 0.6 || q.x < -half - 0.1) { q.age = 0; q.x = -half + ((q.x * 7.31 + q.y * 3.7 + 9.13) % 1) * (wall + half); q.y = ((q.y * 5.17 + q.x * 2.9 + 7.77) % 1) - 0.5; }
+        ctx.globalAlpha = Math.min(1, 5 * Math.min(q.age, 1 - q.age));
+        for (const side of target.show ? [1, -1] : [1]) { const x = side > 0 ? q.x : 2 * wall - q.x, u = side * a; ctx.beginPath(); ctx.arc(X(x), Y(q.y), Math.max(2, h * 0.006), 0, 2 * Math.PI); ctx.fill(); ctx.beginPath(); ctx.moveTo(X(x), Y(q.y)); ctx.lineTo(X(x - u * tail), Y(q.y - b * tail)); ctx.stroke(); }
+      }
+      ctx.globalAlpha = 1; ctx.strokeStyle = '#111'; ctx.lineWidth = target.show ? 3 : 9; ctx.setLineDash(target.show ? [9, 7] : []); ctx.beginPath(); ctx.moveTo(X(wall), 0); ctx.lineTo(X(wall), h); ctx.stroke(); ctx.setLineDash([]);
+      wells.slice(0, target.show ? 2 : 1).forEach(([x], i) => { ctx.beginPath(); ctx.arc(X(x), Y(0), Math.max(8, h * 0.024), 0, 2 * Math.PI); ctx.fillStyle = i ? '#fff' : '#111'; ctx.fill(); ctx.strokeStyle = i ? '#111' : '#fff'; ctx.lineWidth = 3; ctx.stroke(); });
+      return target.show ? 'The wall is gone, but an equal image well pulls from the other side. On the left, nothing has changed.' : 'The oil cannot come through the wall, so it has to come from the other sides.';
+    },
+  };
+
   addLesson({
     id: 'many-wells',
     group: 'Advanced',
     title: 'Many wells',
-    needs: ['partial', 'curvature', 'gradient', 'logarithm'],
+    needs: ['derivative', 'gradient', 'integral'],
     blocks: [
       { heading: 'The idea' },
       { text: 'In <a href="#mass-balance">mass balance</a> we stood at a slice of rock and counted what came in on the left and went out on the right. In a real reservoir, fluid can also come from the front, the back, above and below. That sounds more complicated, but the idea is the same as before. We just have to watch six doors, not two.' },
@@ -155,6 +186,7 @@
         explain: 'Both wells pull equally hard from both sides, so the fluid there cannot choose. It slides along the line, but it never crosses it.',
       } },
       { text: 'We can use this in a clever way. Sometimes the rock is broken and there is a wall, called a sealed fault, that no fluid can cross. How do you calculate the pressure near such a wall? You forget the wall and imagine a second, equal well on the other side, like your reflection in a mirror. Between the two wells there is a line that no fluid crosses, and it behaves exactly like the wall. Engineers call this imaginary partner an <strong>image well</strong>.' },
+      { figure: fault },
 
       { heading: 'Practice' },
       { check: [

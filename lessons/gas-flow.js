@@ -81,11 +81,26 @@
     },
   };
 
+  // ---------- How the flow grows with the inlet pressure (2-D) ----------
+  const growth = {
+    caption: 'The flow, measured at the outlet, when the outlet stays at 1 bar. Both start at 1 for an inlet of 2 bar.',
+    smooth: true,
+    grab: [0.09, 0.95],
+    controls: [{ id: 'p', label: 'Pressure at the inlet', min: 1, max: 10, step: 0.5, value: 5, unit: 'bar' }],
+    draw(ctx, w, h, v, t, c, target) {
+      const left = w * 0.09, right = w * 0.95, base = h * 0.87, top = h * 0.06, X = p => left + ((p - 1) / 9) * (right - left), Y = q => base - (q / 34) * (base - top), gas = p => (p * p - 1) / 3, liquid = p => p - 1, amber = '#d3891c';
+      ctx.fillStyle = c.ink; ctx.fillRect(left, base, right - left, 2); ctx.fillRect(left, top, 2, base - top); ctx.font = ctx.font.replace('16px', w < 500 ? '13px' : '16px'); ctx.textBaseline = 'middle'; ctx.textAlign = 'center'; for (const p of [1, 4, 7, 10]) ctx.fillText(p + ' bar', Math.min(right - 14, X(p)), base + 15);
+      ctx.textAlign = 'left'; ctx.fillText('flow', left + 7, top + 6);
+      for (const [f, colour, name] of [[liquid, c.second, 'liquid'], [gas, amber, 'gas']]) { ctx.strokeStyle = colour; ctx.lineWidth = 5; ctx.beginPath(); for (let i = 0; i <= 80; i++) { const p = 1 + (9 * i) / 80; ctx.lineTo(X(p), Y(f(p))); } ctx.stroke(); ctx.fillStyle = colour; ctx.beginPath(); ctx.arc(X(v.p), Y(f(v.p)), 8, 0, 2 * Math.PI); ctx.fill(); ctx.textAlign = 'right'; ctx.fillText(name, X(8.6), Y(f(8.6)) - 17); }
+      return `Inlet at ${target.p} bar: liquid flow ${+liquid(target.p).toFixed(1)}, gas flow ${+gas(target.p).toFixed(1)}`;
+    },
+  };
+
   addLesson({
     id: 'gas-flow',
     group: 'Porous media',
     title: 'Gas flow',
-    needs: ['slope', 'integral'],
+    needs: ['derivative', 'integral'],
     blocks: [
       { heading: 'The idea' },
       { text: 'Watch a bubble in a glass of lemonade. It is tiny at the bottom, and as it rises it gets bigger. The gas inside is the same all the time. It grows because the pressure around it gets lower. Gas in a rock does the same. On its way to the well the pressure keeps falling, so the gas keeps swelling.' },
@@ -111,6 +126,7 @@
         right: 1,
         explain: 'Use the squares: $5^2 - 1^2 = 24$ and $3^2 - 1^2 = 8$. So you get $24/8 = 3$ times more. A liquid would give only $(5-1)/(3-1) = 2$ times more.',
       } },
+      { figure: growth },
       { text: 'Two honest warnings. First, at high pressure a real gas does not follow the simple rule “twice the pressure, twice the density” exactly, so engineers add a correction. Second, right next to a gas well the gas can move so fast that Darcy’s law itself needs an extra term.' },
 
       { heading: 'Practice' },

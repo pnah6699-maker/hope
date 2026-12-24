@@ -68,14 +68,68 @@
     },
   };
 
+  // ---------- A well with real numbers (3-D) ----------
+  const run = stopwatch(); let ran = 0;
+  const field = {
+    caption: 'A layer of rock around a well, 500 m in every direction, drawn much thicker than it is. The surface shows the pressure. Barrels: one for every 500 barrels per day.',
+    animate: true,
+    smooth: true,
+    turn: { yaw: 0.4, pitch: 0.38 },
+    controls: [
+      { id: 'k', label: 'Permeability', min: 10, max: 500, step: 10, value: 100, unit: 'mD' }, { id: 'h', label: 'Thickness', min: 5, max: 40, step: 5, value: 10, unit: 'm' },
+      { id: 'dp', label: 'Pressure difference', min: 10, max: 100, step: 5, value: 50, unit: 'bar' }, { id: 'mu', label: 'Viscosity', min: 1, max: 20, step: 1, value: 1, unit: 'cP' },
+    ],
+    draw(ctx, w, h, v, t, c, target, view) {
+      const flow = q => ((2 * Math.PI * q.k * 9.87e-16 * q.h * q.dp * 1e5) / (q.mu * 1e-3 * Math.log(5000))) * 86400, day = flow(target), barrels = day * 6.29;
+      ran += run(t).dt * Math.min(1.3, 0.12 * day ** 0.33);
+      const s = space(ctx, view, w * 0.46, h * 0.5, Math.min(h * 0.44, w * 0.25)), n = 30, R = 1.35, thick = 0.1 + 0.4 * (v.h / 40), deep = 0.55 * (v.dp / 100);
+      const at = (r, i, z) => [r * Math.cos((i * 2 * Math.PI) / n), r * Math.sin((i * 2 * Math.PI) / n), z], radii = [0.03, 0.08, 0.16, 0.28, 0.44, 0.65, 0.95, R];
+      const drop = r => -deep * (1 - Math.log((r / R) * 5000 > 1 ? (r / R) * 5000 : 1) / Math.log(5000)) * 1.6;
+      for (let i = 0; i < n; i++) {
+        s.face([at(R, i, -0.55 - thick), at(R, i + 1, -0.55 - thick), at(R, i + 1, -0.55), at(R, i, -0.55)], rockColour, { edge: 'rgba(0,0,0,.35)', width: 0.7, shade: 0.12 });
+        for (let j = 0; j < radii.length - 1; j++) { const a = radii[j], b = radii[j + 1], level = -drop((a + b) / 2) / 0.6; s.face([at(a, i, 0.35 + drop(a)), at(b, i, 0.35 + drop(b)), at(b, i + 1, 0.35 + drop(b)), at(a, i + 1, 0.35 + drop(a))], `hsl(${195 - 170 * Math.min(1, level * 1.6)} 55% 52%)`, { alpha: 0.85, edge: 'rgba(0,0,0,.2)', width: 0.6 }); }
+      }
+      s.face(Array.from({ length: n }, (_, i) => at(R, i, -0.55 - thick)), rockColour, { under: true });
+      for (let i = 0; i < 44; i++) { const f = 1 - ((((i * 0.7549) % 1) + ran * 0.3) % 1), r = 0.05 + (R - 0.08) * Math.sqrt(f); s.ball([...at(r, i * 5.37, 0).slice(0, 2), -0.55 + 0.02], 0.028, oilColour); }
+      s.line([0, 0, -0.55 - thick], [0, 0, 1.0], c.ink, 6);
+      s.keep([0, 0, 1.05], [0, 0, -1.1]);
+      s.render(c.bg, { surface: true });
+      const top = s.at([0, 0, 1.0]); for (let i = 0; i < 5; i++) { const f = ((ran * 0.9 + i / 5) % 1); ctx.fillStyle = oilColour; ctx.beginPath(); ctx.arc(top.x + f * w * 0.07, top.y - 8 * Math.sin(f * Math.PI) + f * f * 20, 4, 0, 2 * Math.PI); ctx.fill(); }
+      const count = Math.min(60, Math.round(barrels / 500)), bw = Math.min(w * 0.03, h * 0.055), bh = bw * 1.25;
+      for (let i = 0; i < count; i++) { const x = w * 0.82 + (i % 5) * (bw + 4), y = h * 0.9 - Math.floor(i / 5) * (bh + 4); ctx.fillStyle = oilColour; ctx.beginPath(); ctx.roundRect(x, y - bh, bw, bh, 3); ctx.fill(); ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(x, y - bh * 0.68, bw, 2); ctx.fillRect(x, y - bh * 0.34, bw, 2); }
+      return `q = ${Math.round(+day.toPrecision(3)).toLocaleString('en')} m³ per day, about ${Math.round(+barrels.toPrecision(2)).toLocaleString('en')} barrels per day`;
+    },
+  };
+
+  // ---------- Everybody walks to one exit (2-D) ----------
+  const clockwork = stopwatch(), people = Array.from({ length: 330 }, (_, i) => ({ a: i * 2.39996, r: Math.sqrt((i + 0.5) / 330) }));
+  const crowd = {
+    caption: 'A map from above. Every dot walks to the exit in the middle. The same number of dots crosses every circle each second.',
+    animate: true,
+    smooth: true,
+    grab: [0.5, 0.78],
+    controls: [{ id: 'r', label: 'Distance from the exit', min: 10, max: 100, step: 5, value: 60, unit: 'm' }],
+    draw(ctx, w, h, v, t, c, target) {
+      const { dt } = clockwork(t), R = h * 0.47, x = w / 2, y = h / 2;
+      ctx.fillStyle = c.field; ctx.beginPath(); ctx.arc(x, y, R, 0, 2 * Math.PI); ctx.fill();
+      for (const p of people) { p.r = Math.sqrt(Math.max(0, p.r * p.r - 0.1 * dt)); if (p.r < 0.035) p.r = 1; const fast = Math.min(1, 0.09 / p.r); ctx.fillStyle = `hsl(${190 - 185 * fast} 60% ${42 + 8 * fast}%)`; ctx.beginPath(); ctx.arc(x + Math.cos(p.a) * p.r * R, y + Math.sin(p.a) * p.r * R, 4, 0, 2 * Math.PI); ctx.fill(); }
+      ctx.strokeStyle = c.accent; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, y, (v.r / 100) * R, 0, 2 * Math.PI); ctx.stroke();
+      ctx.fillStyle = c.ink; ctx.beginPath(); ctx.arc(x, y, 8, 0, 2 * Math.PI); ctx.fill();
+      const long = Math.min(h * 0.3, (h * 0.05 * 100) / v.r); arrow(ctx, x + (v.r / 100) * R + long, y, x + (v.r / 100) * R + 2, y, c.accent, 6);
+      return `Circle at ${target.r} m: ${Math.round(2 * Math.PI * target.r)} m around. Speed: ${(100 / target.r).toFixed(1)} times the speed at the edge`;
+    },
+  };
+
   addLesson({
     id: 'well',
     group: 'Porous media',
     title: 'Flow to a well',
-    needs: ['slope', 'integral', 'logarithm'],
+    needs: ['derivative', 'integral'],
     blocks: [
       { heading: 'The idea' },
       { text: 'Imagine a full stadium after a match, with only one small exit. Far from the exit people walk comfortably, because there is lots of room. The closer they get, the tighter it becomes, and right at the door everybody is pushing. Oil flowing to a well is in the same trouble. It comes from all around, over a huge area, and in the end it must all go through one narrow hole.' },
+
+      { figure: crowd },
 
       { heading: 'Equation' },
       { text: 'To turn this into an equation, draw a circle around the well at some distance $r$. All the oil has to cross that circle, whatever its size. If you give the circle the height of the rock layer, $h$, it becomes a round wall, like the side of a tin can.' },
@@ -92,7 +146,7 @@
       } },
 
       { heading: 'What the logarithm means' },
-      { text: 'The word logarithm sounds like school, but here it means something simple. (If you want to go slowly, look at the <a href="#logarithm">logarithm</a> lesson.) <strong>Each time you go ten times further from the well, the pressure goes up by the same amount.</strong> From 0.1 m to 1 m is one step. From 1 m to 10 m is one step. From 10 m to 100 m is also one step. The first step is less than a metre long, and the third one is 90 metres, but they cost the same amount of pressure.' },
+      { text: 'The word logarithm sounds like school, but here it means something simple. <strong>Each time you go ten times further from the well, the pressure goes up by the same amount.</strong> From 0.1 m to 1 m is one step. From 1 m to 10 m is one step. From 10 m to 100 m is also one step. The first step is less than a metre long, and the third one is 90 metres, but they cost the same amount of pressure.' },
       { guess: {
         question: 'Guess first: a well drains a circle with a radius of 500 m. How much of the total pressure drop happens in the last 10 m?',
         options: ['About 2%', 'About 20%', 'More than half'],
@@ -105,6 +159,7 @@
       { heading: 'Example' },
       { text: 'Let us try real numbers. We take a rock layer 10 m thick with a permeability of 100 mD, an oil as thin as water, and 50 bar of pressure difference between the edge and the well.' },
       { equation: tex`q = \frac{2\pi k h\,\Delta P}{\mu \ln(r_e/r_w)} \approx 0.0037\ \frac{\text{m}^3}{\text{s}}`, note: 'Here $k = 10^{-13}\\ \\text{m}^2$, $h = 10\\ \\text{m}$, $\\Delta P = 5\\times10^6\\ \\text{Pa}$, $\\mu = 0.001\\ \\text{Pa s}$ and $\\ln(5000) = 8.5$. That is about 320 m³ per day, or about 2000 barrels, at the conditions in the reservoir.' },
+      { figure: field },
 
       { heading: 'Practice' },
       { check: [

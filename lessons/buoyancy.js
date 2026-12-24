@@ -92,15 +92,34 @@
     },
   };
 
+  // ---------- A ball held under water and let go (2-D) ----------
+  const watch = stopwatch(); let deep = 0.75, speed = 0;
+  const ball = {
+    caption: 'A light ball in water. The arrows are the push of the water. They are longer at the bottom of the ball than at the top.',
+    animate: true,
+    controls: [{ id: 'hold', label: 'Ball', value: 1, options: [{ value: 1, label: 'Hold it down' }, { value: 0, label: 'Let it go' }] }],
+    draw(ctx, w, h, v, t, c) {
+      const { dt } = watch(t), surface = h * 0.27, r = h * 0.1, float = -0.04;
+      for (let i = 0; i < 6; i++) { const d = dt / 6; if (v.hold) { speed = 0; deep += (0.75 - deep) * Math.min(1, 5 * d); } else { const wet = Math.min(1, Math.max(0, (deep + 0.17) / 0.34)); speed += (2.3 - 6 * wet - speed * (0.8 + 2.6 * wet)) * d; deep += speed * d; } }
+      const y = surface + deep * h * 0.62, x = w / 2, sea = ctx.createLinearGradient(0, surface, 0, h); sea.addColorStop(0, '#8fd0db'); sea.addColorStop(1, '#0b6b7a');
+      ctx.globalAlpha = 0.8; ctx.fillStyle = sea; ctx.beginPath(); ctx.moveTo(0, h); for (let i = 0; i <= 60; i++) { const q = (i / 60) * w; ctx.lineTo(q, surface + 3 * Math.sin(i * 0.5 + t * 2) + 9 * Math.exp(-(((q - x) / (r * 1.6)) ** 2)) * Math.max(-1, Math.min(1, -speed)) * (Math.abs(deep) < 0.35 ? 1 : 0)); } ctx.lineTo(w, h); ctx.fill(); ctx.globalAlpha = 1;
+      const shine = ctx.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.1, x, y, r); shine.addColorStop(0, '#ff9d9d'); shine.addColorStop(1, '#b01624'); ctx.fillStyle = shine; ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.fill();
+      for (let i = 0; i < 12; i++) { const a = (i * Math.PI) / 6, px = x + Math.cos(a) * (r + 4), py = y + Math.sin(a) * (r + 4), long = Math.max(0, py - surface) * 0.16; if (long > 4) arrow(ctx, px + Math.cos(a) * long, py + Math.sin(a) * long, px, py, '#f7c600', 4); }
+      if (v.hold) { ctx.fillStyle = c.ink; ctx.fillRect(x - 3, 0, 6, y - r); }
+      return v.hold ? 'The water pushes up harder than it pushes down. You must hold the ball.' : Math.abs(speed) > 0.12 ? 'Up it goes!' : 'Now it floats. Only a small part is still under water.';
+    },
+  };
+
   addLesson({
     id: 'buoyancy',
     group: 'Fluid mechanics',
     title: 'Buoyancy',
-    needs: ['proportion'],
     blocks: [
       { heading: 'The idea' },
       { text: 'Push a ball under water and you can feel it fighting back. Let it go and it jumps out. Nobody is pulling it up, so the water itself must be doing it. But how can water push something <strong>up</strong>?' },
       { text: 'You already have the answer. In the lesson on <a href="#depth">pressure and depth</a> we saw that deeper water pushes harder. The bottom of the ball is a little deeper than the top. So the water pushes up on the bottom a little harder than it pushes down on the top. That small difference is what lifts the ball.' },
+
+      { figure: ball },
 
       { heading: 'Equation' },
       { build: {

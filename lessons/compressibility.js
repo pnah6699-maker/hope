@@ -95,11 +95,56 @@
     },
   };
 
+  // ---------- Water, oil and gas under the same pressure (3-D) ----------
+  const three = [['water', '#2f93a3', p => Math.exp(-0.000045 * (p - 100))], ['oil', oilColour, p => Math.exp(-0.00015 * (p - 100))], ['gas', '#e0a92e', p => 100 / p]];
+  const compare = {
+    caption: 'The same volume of water, oil and gas at 100 bar. Now squeeze all three. This picture is true to scale. (The gas follows the simple rule for gases.)',
+    smooth: true,
+    turn: { yaw: 0.35, pitch: 0.24 },
+    controls: [{ id: 'p', label: 'Pressure', min: 100, max: 400, step: 10, value: 200, unit: 'bar' }],
+    draw(ctx, w, h, v, t, c, target, view) {
+      const s = space(ctx, view, w / 2, h * 0.53, Math.min(h * 0.4, w * 0.2)), low = -0.9, tall = 1.35;
+      ctx.font = ctx.font.replace('16px', w < 500 ? '13px' : '17px');
+      three.forEach(([name, colour, share], i) => {
+        const x = (i - 1) * 1.4, level = low + tall * share(v.p), push = 0.12 + 0.3 * (v.p / 400);
+        s.tube(x, 0, low, low + tall + 0.12, 0.48, { level, fill: colour, edge: c.ink, width: 2 });
+        s.tube(x, 0, level, level + 0.07, 0.47, { level: level + 0.07, fill: c.soft });
+        for (const y of [-0.2, 0.2]) s.arrow([x + y, 0, level + 0.1 + push], [x + y, 0, level + 0.1], c.accent, 4);
+        s.text(`${name}: ${(100 * share(target.p)).toFixed(1)}%`, [x, 0, low], c.ink, 0, 26);
+      });
+      s.keep([0, 0, low + tall + 0.6]);
+      s.render(c.bg);
+      return `At ${target.p} bar the water keeps ${(100 * three[0][2](target.p)).toFixed(1)}% of its volume, the oil ${(100 * three[1][2](target.p)).toFixed(1)}% and the gas ${(100 * three[2][2](target.p)).toFixed(0)}%`;
+    },
+  };
+
+  // ---------- The rock above squeezes the pores (3-D) ----------
+  const sponge = {
+    caption: 'A piece of reservoir rock with oil in its pores. The weight of the rock above never changes. When the oil pressure falls, the grains are pushed closer together and oil leaves through the pipe. The movement is drawn much bigger than it is.',
+    smooth: true,
+    turn: { yaw: 0.45, pitch: 0.22 },
+    controls: [{ id: 'p', label: 'Pressure of the oil', min: 100, max: 300, step: 10, value: 300, unit: 'bar' }],
+    draw(ctx, w, h, v, t, c, target, view) {
+      const lost = (300 - v.p) / 200, tall = 1.5 * (1 - 0.13 * lost), s = space(ctx, view, w * 0.44, h * 0.56, Math.min(h * 0.38, w * 0.22)), low = -0.85, r = 0.25;
+      for (let i = 0; i < 27; i++) s.ball([((i % 3) - 1) * 0.5, ((Math.floor(i / 3) % 3) - 1) * 0.5, low + (tall * (Math.floor(i / 9) + 0.5)) / 3], r, rockColour);
+      s.box([-0.76, -0.76, low], [0.76, 0.76, low + tall], oilColour, { alpha: 0.2 + 0.08 * (1 - lost), edge: c.ink });
+      s.box([-0.85, -0.85, low + tall], [0.85, 0.85, low + tall + 0.14], '#6b6455', { edge: c.ink });
+      for (const [x, y] of [[-0.45, -0.45], [0.45, -0.45], [-0.45, 0.45], [0.45, 0.45]]) s.arrow([x, y, low + tall + 0.62], [x, y, low + tall + 0.17], c.ink, 7);
+      const up = 0.42 * (v.p / 300); for (const x of [-0.25, 0.25]) s.arrow([x, 0, low + tall - 0.04 - up], [x, 0, low + tall - 0.04], c.accent, 5);
+      s.line([0.76, 0, low + 0.12], [1.35, 0, low + 0.12], c.ink, 6);
+      s.tube(1.55, 0, low, low + 1.35, 0.22, { level: low + 0.04 + 1.15 * lost, fill: oilColour, edge: c.ink, width: 2 });
+      s.keep([0, 0, low + tall + 0.85], [1.55, 0, low - 0.15]);
+      ctx.font = ctx.font.replace('16px', w < 500 ? '13px' : '16px'); s.text('weight of the rock above', [0, 0, low + tall + 0.62], c.ink, 0, -13); s.text('oil pushed out', [1.55, 0, low], c.ink, 0, 20);
+      s.render(c.bg);
+      return target.p === 300 ? 'At 300 bar the oil helps to carry the weight. Lower its pressure.' : `The oil pressure fell by ${300 - target.p} bar, so the grains must carry more of the weight`;
+    },
+  };
+
   addLesson({
     id: 'compressibility',
     group: 'Porous media',
     title: 'Compressibility',
-    needs: ['slope', 'partial'],
+    needs: ['derivative'],
     blocks: [
       { heading: 'The idea' },
       { text: 'Here is something strange. Take a reservoir that is closed on all sides. Nobody is pumping anything into it. Yet when you drill a hole, oil comes out. What is pushing it?' },
@@ -123,6 +168,7 @@
       } },
 
       { heading: 'Examples' },
+      { figure: compare },
       { steps: [
         { maths: tex`c_{\text{water}} \approx 0.000045\ \text{per bar}`, why: 'Very stiff. 100 bar shrinks water by less than half a percent.' },
         { maths: tex`c_{\text{oil}} \approx 0.00015\ \text{per bar}`, why: 'A typical value for oil with all its gas still dissolved. It is about three times easier to squeeze than water.' },
@@ -137,6 +183,7 @@
 
       { heading: 'The rock helps too' },
       { text: 'There is a second helper that people often forget: the rock. The rock above is very heavy, and part of that weight is carried by the fluid in the pores. When the fluid pressure goes down, the grains have to carry more, and the pores get squeezed a little, like a wet sponge in your hand. This pushes out some more fluid. So for a real reservoir we add up everything that helps:' },
+      { figure: sponge },
       { equation: tex`c = c_o S_o + c_w S_{wc} + c_f`, note: '$S_o$ and $S_{wc}$ are the shares of the pore space filled with oil and with water. $c_f$ is for the rock.' },
 
       { heading: 'Practice' },

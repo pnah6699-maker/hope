@@ -117,7 +117,6 @@
     id: 'reynolds',
     group: 'Fluid mechanics',
     title: 'Reynolds number',
-    needs: ['proportion'],
     blocks: [
       { heading: 'The idea' },
       { text: 'Open a tap just a little. The water comes down as a smooth, clear thread that looks almost like glass. Now open it fully. The water becomes white, noisy and wild. It is the same tap and the same water, but the two flows are completely different. The smooth kind is called <strong>laminar</strong>, and the wild kind is called <strong>turbulent</strong>.' },
