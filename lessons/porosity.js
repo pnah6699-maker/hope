@@ -123,18 +123,18 @@
 
   addLesson({
     id: 'porosity',
-    group: 'Flow in porous media',
-    title: 'How much space is inside a rock?',
-    summary: 'Porosity is the share of a rock that is empty space.',
+    group: 'Porous media',
+    title: 'Porosity',
+    needs: ['proportion'],
     blocks: [
-      { heading: 'Oil does not sit in a lake' },
-      { text: 'It is easy to imagine an underground lake of oil. There is no such lake. The oil sits in tiny gaps between grains of rock, like water in wet sand on a beach.' },
-      { text: 'Those gaps are called <strong>pores</strong>. Turn this small piece of rock around, then pack its grains more tightly.' },
+      { heading: 'The idea' },
+      { text: 'When people hear that there is oil underground, many imagine a big dark lake in a cave. It is nothing like that. Take a bucket of dry sand and slowly pour water into it. The water disappears, because it goes into the small gaps between the grains. Oil sits in rock in exactly the same way.' },
+      { text: 'These small gaps are called <strong>pores</strong>. Below is a tiny piece of rock, made very big. Turn it around and look between the grains. Then push the grains closer together and see how the gaps get smaller.' },
       { figure: packing },
-      { text: 'Round grains of one size leave between 48% and 26% of the space empty, depending on how they are stacked. Real reservoir rock usually has less, often 10% to 30%, because small grains and natural cement fill part of the gaps.' },
+      { text: 'If all grains are round and equally big, between 26% and 48% of the space stays empty, depending on how they are stacked. Real rock usually has less, often 10% to 30%. Small grains fall into the gaps between the large ones, and over time minerals grow between them like glue.' },
 
-      { heading: 'Build the equation' },
-      { text: 'We need one number that says how much of a rock is empty. Press <strong>Next step</strong> and watch the green squares.' },
+      { heading: 'Equation' },
+      { text: 'We want one number that tells us how much of a rock is empty. To get it, imagine cutting the rock into 100 equal little squares and counting how many of them are empty. Press <strong>Next step</strong> and watch the green ones.' },
       { build: {
         figure: sorting,
         steps: [
@@ -144,9 +144,9 @@
           { maths: tex`V_p = \phi\, A\, dx`, why: 'Now take a thin slice of rock with a face area $A$ and a thickness $dx$. Its bulk volume is $A\\,dx$, so this is its pore volume. We will need this line later.', set: { sorted: 0 } },
         ],
       } },
-      { text: 'Porosity has no unit, because it is one volume divided by another.' },
+      { text: 'Because we divide one volume by another, the units disappear and porosity is just a plain number. A porosity of 0.20 means that 20% of the rock is empty space. The other 80% is solid grain.' },
 
-      { heading: 'Do small grains leave less space?' },
+      { heading: 'Size of the grains' },
       { guess: {
         question: 'Guess first: you swap big round grains for small ones and stack them the same way. What happens to the porosity?',
         options: ['It goes down', 'It stays the same', 'It goes up'],
@@ -154,14 +154,14 @@
         explain: 'The gaps get smaller, but there are many more of them. The two effects cancel exactly.',
       } },
       { figure: grainSize },
-      { text: 'So the size of the grains does not matter here, but a <strong>mix</strong> of sizes does. Small grains can sit inside the gaps between big ones, and that lowers the porosity.' },
+      { text: 'So with grains of one size, it makes no difference whether they are as small as flour or as big as footballs. What does make a difference is <strong>mixing</strong> sizes. Fill a bucket with stones and it looks full, but you can still pour a lot of sand into it. The sand uses the gaps that the stones left, and less empty space remains.' },
 
-      { heading: 'Try it with real numbers' },
-      { text: 'Even a small share of a big rock is a lot of space.' },
+      { heading: 'Example' },
+      { text: 'Twenty percent may not sound like much. But a reservoir is big, and even a small share of something big is a lot. Change the numbers and see how much room there is.' },
       { figure: slab },
-      { text: 'One more thing: some pores are closed off from the others. Fluid can only flow through pores that are connected, so engineers often count only those. That is called the effective porosity.' },
+      { text: 'One more thing. Some pores are closed on all sides, like a bubble in a piece of cheese. There may be oil in them, but it can never get out. That is why engineers often count only the pores that are connected to each other. They call this the effective porosity.' },
 
-      { heading: 'Check yourself' },
+      { heading: 'Practice' },
       { check: [
         { question: 'A rock sample has a volume of 50 cm³ and holds 9 cm³ of water when it is full. What is its porosity?', answer: '$\\phi = V_p/V_b = 9/50 = 0.18$, or 18%.' },
         { question: 'A slice of rock has a face of 2 m², a thickness of 0.1 m and a porosity of 0.25. How much fluid does it hold?', answer: '$V_p = \\phi A\\,dx = 0.25 \\times 2 \\times 0.1 = 0.05\\ \\text{m}^3$, which is 50 litres.' },

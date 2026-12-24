@@ -148,12 +148,12 @@
 
   addLesson({
     id: 'navier-stokes',
-    group: 'Going deeper',
-    title: 'The one equation behind all of them',
-    summary: 'Navier–Stokes is Newton’s law for a fluid. In rock it shrinks down to Darcy’s law.',
+    group: 'Advanced',
+    title: 'Navier–Stokes',
+    needs: ['partial', 'curvature', 'gradient'],
     blocks: [
-      { heading: 'Newton, but for a fluid' },
-      { text: 'A famous rule says: mass times acceleration equals the sum of the forces. It works for a football, and it also works for a tiny cube of fluid. Writing it down for that cube gives the most important equation in fluid mechanics. It looks frightening, but you already know every part of it.' },
+      { heading: 'The idea' },
+      { text: 'If you push a shopping trolley, it speeds up. If you push harder, it speeds up more. If it is full and heavy, it speeds up less. This is Newton’s law: mass times acceleration equals all the forces added together. It is true for trolleys, footballs and planets, and it is also true for a tiny cube of water. If we write it down for that cube, we get the most important equation about fluids. It looks big, but you already know each of its parts.' },
       { build: {
         figure: forces,
         steps: [
@@ -164,27 +164,27 @@
           { maths: tex`\rho\,\frac{DU}{Dt} = -\nabla P + \rho g + \mu\nabla^2 U`, why: 'Put them together. This is the <strong>Navier–Stokes equation</strong> for a fluid like water, whose density and viscosity stay the same.', set: { motion: 1, pressure: 1, gravity: 1, friction: 1 } },
         ],
       } },
-      { text: 'It describes weather, blood, aeroplanes and rivers. In most cases it can only be solved with a computer. But two simple cases are all we need.' },
+      { text: 'This one equation is behind the weather, the blood in your body, the air around an aeroplane and the water in a river. In most of these cases nobody can solve it with pen and paper, and large computers have to help. We are lucky, because we only need two simple cases.' },
 
-      { heading: 'Case one: a pipe' },
-      { text: 'Turn on a push and watch. At first the fluid speeds up. The faster it goes, the stronger the friction gets, until the two are equal.' },
+      { heading: 'Starting to flow' },
+      { text: 'The first case is fluid between two walls. Turn on the push and watch what happens. In the beginning nothing holds the fluid back, so it speeds up. But the faster it goes, the more it rubs against the walls. After a while the rubbing is just as strong as the push.' },
       { figure: starting },
-      { text: 'At the end nothing speeds up any more, so the left side is zero: <strong>push = friction</strong>. That is where the parabola in the <a href="#pipe-flow">pipe lesson</a> comes from. A thick fluid gets there sooner, but ends up slower.' },
+      { text: 'From that moment the fluid does not get any faster. Nothing is speeding up, so the left side of the equation is zero, and what remains is very short: <strong>the push equals the friction</strong>. The curved shape you see is the same one we found in <a href="#pipe-flow">pipe flow</a>. The thick fluid settles down sooner, but it ends up slower.' },
 
-      { heading: 'Case two: creeping flow in rock' },
-      { text: 'In the pores of a rock the <a href="#reynolds">Reynolds number</a> is tiny. That means the left side, the “keep going” part, is far smaller than the friction. So we can drop it.' },
+      { heading: 'In rock' },
+      { text: 'The second case is our rock. Here the fluid creeps, and its <a href="#reynolds">Reynolds number</a> is tiny. That means that the effort of speeding up the fluid is nothing compared with the friction. So we can throw away the whole left side. What is left is a balance between the push, the weight and the friction.' },
       { steps: [
         { maths: tex`0 = -\nabla P + \rho g + \mu\nabla^2 U`, why: 'Creeping flow: the forces always balance. This is called the Stokes equation.' },
         { maths: tex`\mu\nabla^2 U \;\rightarrow\; -\frac{\mu}{k}\,U`, why: 'We cannot follow the flow around every grain. But on average, the drag of all the walls grows in step with the velocity. We put everything about the shape of the pores into one number, $k$.' },
         { maths: tex`0 = -\nabla P + \rho g - \frac{\mu}{k}\,U`, why: 'The same balance, averaged over many pores.' },
         { maths: tex`U = -\frac{k}{\mu}\left(\nabla P - \rho g\right)`, why: 'Solve for $U$. This is <a href="#darcy">Darcy’s law</a> in three directions, with gravity included. Here $g$ points down.' },
       ] },
-      { text: 'So Darcy’s law is Navier–Stokes for something very slow in something very small.' },
+      { text: 'So <a href="#darcy">Darcy’s law</a> is not a separate rule of nature. It is Newton’s law for something very slow, moving through something very small.' },
 
-      { heading: 'What does “on average” mean?' },
-      { text: 'Take a sample smaller than a grain and you will find either all rock or all empty space. Take a larger one and the number settles.' },
+      { heading: 'What average means' },
+      { text: 'One word above deserves a closer look: “average”. If you look at a piece of rock smaller than a grain, you will see either only stone or only empty space. That tells you nothing useful. Make the piece bigger and the number starts to settle down, because more and more grains are inside.' },
       { figure: sample },
-      { text: 'Once the sample holds many grains, its porosity hardly changes any more. Only then do words like porosity and permeability make sense. When we write $dx$ in an equation for rock, we mean a slice that is thin compared with the reservoir, but still much bigger than a grain.' },
+      { text: 'Once the piece contains many grains, its porosity hardly changes any more, even if you make it bigger still. Only from this size on does it make sense to speak of “the porosity” or “the permeability” of a rock. So when we write $dx$ for a thin slice of rock, we do not mean thinner than a grain. We mean thin compared with the whole reservoir, but still thick enough to hold very many grains.' },
       { guess: {
         question: 'Guess first: which part of Navier–Stokes do we throw away to get Darcy’s law?',
         options: ['The friction', 'The pressure', 'The acceleration'],
@@ -192,7 +192,7 @@
         explain: 'The fluid creeps so slowly that speeding up costs almost nothing compared with the friction.',
       } },
 
-      { heading: 'Check yourself' },
+      { heading: 'Practice' },
       { check: [
         { question: 'Which law of physics is the Navier–Stokes equation?', answer: 'Newton’s second law, force = mass × acceleration, written for a small piece of fluid.' },
         { question: 'A fluid is at rest. What is left of the equation?', answer: 'Only $0 = -\\nabla P + \\rho g$. That is the <a href="#depth">pressure and depth</a> equation.' },

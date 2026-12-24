@@ -97,15 +97,15 @@
   addLesson({
     id: 'surface-tension',
     group: 'Fluid mechanics',
-    title: 'Why does water climb a thin tube?',
-    summary: 'Surface tension pulls liquids into narrow gaps, and it can trap oil there.',
+    title: 'Surface tension',
+    needs: ['proportion'],
     blocks: [
-      { heading: 'The skin on water' },
-      { text: 'Small insects can stand on a pond. The surface of water behaves like a stretched skin, because water molecules pull on each other. At the surface they have neighbours only on one side, so they are pulled inwards. The strength of this skin is called <strong>surface tension</strong>, $\\sigma$ (“sigma”).' },
-      { text: 'Water also likes to stick to clean glass. Put the two together and something strange happens: water climbs up a thin tube, against gravity.' },
+      { heading: 'The idea' },
+      { text: 'Some insects can walk on water. If you look closely, the surface bends under their feet like a trampoline, but it does not break. Water molecules like each other and pull on their neighbours. A molecule deep in the water is pulled equally from all sides. A molecule at the surface has no neighbours above it, so it is pulled inwards. The result is that the surface behaves like a thin stretched skin. How strong this skin is, we call <strong>surface tension</strong>, and we write it as $\\sigma$ (“sigma”).' },
+      { text: 'Water also likes to hold on to clean glass. Now combine the two. At the edge, the water grabs the glass and climbs a little. The skin then pulls the rest of the water up behind it. In a wide glass you hardly see it. In a very thin tube, the water climbs surprisingly high, all by itself.' },
       { figure: tubes },
 
-      { heading: 'Build the equation' },
+      { heading: 'Equation' },
       { build: {
         figure: climb,
         steps: [
@@ -117,8 +117,8 @@
         ],
       } },
 
-      { heading: 'Now think of a rock' },
-      { text: 'Pores are far thinner than any glass tube, so this effect becomes very strong. Most reservoir rocks prefer to be wet by water, just like the glass. The water holds on to the narrow gaps, and oil must push to get in.' },
+      { heading: 'In rock' },
+      { text: 'The pores in a rock are much thinner than any glass tube, so here this effect is very strong. Most reservoir rocks behave like the glass: they like water better than oil. The water sits in the narrow gaps and does not want to leave. If oil wants to come in, it has to push the water out by force.' },
       { guess: {
         question: 'Guess first: the opening of a pore becomes 10 times narrower. How much more pressure does the oil need to enter it?',
         options: ['The same', '10 times more', '100 times more'],
@@ -126,11 +126,11 @@
         explain: 'From $P_c = 2\\sigma\\cos\\theta/R$: ten times smaller $R$, ten times larger pressure.',
       } },
       { figure: enter },
-      { text: 'The oil always takes the widest openings first. This explains two important things:' },
-      { text: '<strong>Why a seal works.</strong> The openings in clay and shale are so narrow that the oil below never has enough pressure to enter.' },
-      { text: '<strong>Why some oil stays behind.</strong> When water sweeps through a rock, drops of oil get stuck in front of narrow openings. Adding a kind of soap makes $\\sigma$ smaller, and that can set them free.' },
+      { text: 'Oil behaves like a crowd looking for a way in: it always goes through the widest doors first. The narrow ones stay closed until the push is strong enough. Two important things in a reservoir follow from this.' },
+      { text: '<strong>Why a seal works.</strong> In clay and shale the openings are so narrow that the oil below never gets enough pressure to enter. It stays trapped underneath, even over millions of years.' },
+      { text: '<strong>Why some oil is left behind.</strong> When we push water through a rock to drive the oil out, some drops get stuck in front of narrow openings. They would have to squeeze themselves thinner to pass, and the push is too weak for that. One way to help is to add a kind of soap. It makes the skin weaker, just as washing-up liquid does in your kitchen, and then some of the drops can slip through.' },
 
-      { heading: 'Check yourself' },
+      { heading: 'Practice' },
       { check: [
         { question: 'How high does water ($\\sigma = 0.073$ N/m) climb in a clean glass tube with a radius of 0.3 mm?', answer: '$h = \\frac{2 \\times 0.073}{1000 \\times 9.81 \\times 0.0003} = 0.050\\ \\text{m}$, about 5 cm.' },
         { question: 'What does soap do to the height in the tube?', answer: 'It makes the surface tension smaller, so the water does not climb as high.' },

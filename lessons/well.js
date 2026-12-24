@@ -70,15 +70,15 @@
 
   addLesson({
     id: 'well',
-    group: 'Flow in porous media',
-    title: 'Why does pressure drop so fast near a well?',
-    summary: 'All the fluid has to squeeze through a smaller and smaller ring.',
+    group: 'Porous media',
+    title: 'Flow to a well',
+    needs: ['slope', 'integral', 'logarithm'],
     blocks: [
-      { heading: 'Everyone runs for one door' },
-      { text: 'When a big crowd leaves a hall through one small door, there is lots of room far away, but people are packed tightly at the door. Fluid flowing to a well has the same problem. It comes from every side, and the space shrinks all the way.' },
+      { heading: 'The idea' },
+      { text: 'Imagine a full stadium after a match, with only one small exit. Far from the exit people walk comfortably, because there is lots of room. The closer they get, the tighter it becomes, and right at the door everybody is pushing. Oil flowing to a well is in the same trouble. It comes from all around, over a huge area, and in the end it must all go through one narrow hole.' },
 
-      { heading: 'Build the equation' },
-      { text: 'Look at a ring of rock at a distance $r$ from the well. The layer has a thickness $h$.' },
+      { heading: 'Equation' },
+      { text: 'To turn this into an equation, draw a circle around the well at some distance $r$. All the oil has to cross that circle, whatever its size. If you give the circle the height of the rock layer, $h$, it becomes a round wall, like the side of a tin can.' },
       { build: {
         figure: rings,
         steps: [
@@ -91,8 +91,8 @@
         ],
       } },
 
-      { heading: 'What does the logarithm mean?' },
-      { text: 'It means that every time the distance becomes 10 times larger, the pressure changes by the <strong>same amount</strong>. Going from 0.1 m to 1 m costs as much pressure as going from 10 m to 100 m.' },
+      { heading: 'What the logarithm means' },
+      { text: 'The word logarithm sounds like school, but here it means something simple. (If you want to go slowly, look at the <a href="#logarithm">logarithm</a> lesson.) <strong>Each time you go ten times further from the well, the pressure goes up by the same amount.</strong> From 0.1 m to 1 m is one step. From 1 m to 10 m is one step. From 10 m to 100 m is also one step. The first step is less than a metre long, and the third one is 90 metres, but they cost the same amount of pressure.' },
       { guess: {
         question: 'Guess first: a well drains a circle with a radius of 500 m. How much of the total pressure drop happens in the last 10 m?',
         options: ['About 2%', 'About 20%', 'More than half'],
@@ -100,13 +100,13 @@
         explain: '$\\ln(10/0.1) / \\ln(500/0.1) = 4.6/8.5 = 0.54$. So 54% of the push is used up in the last 10 metres.',
       } },
       { figure: profile },
-      { text: 'This is why engineers care so much about the rock right next to a well. If drilling mud blocks the pores there, the well suffers badly. If the rock there is cracked open or cleaned with acid, the well gets much better.' },
+      { text: 'So the few metres of rock around the well are worth more than the hundreds of metres behind them. If mud from the drilling gets stuck in the pores there, the well can lose a large part of its flow. The good news is that it also works the other way. If we clean those few metres with acid, or crack them open, the well can become much better.' },
 
-      { heading: 'Try it with real numbers' },
-      { text: 'Take a layer 10 m thick with 100 mD, oil as thin as water, and a pressure difference of 50 bar.' },
+      { heading: 'Example' },
+      { text: 'Let us try real numbers. We take a rock layer 10 m thick with a permeability of 100 mD, an oil as thin as water, and 50 bar of pressure difference between the edge and the well.' },
       { equation: tex`q = \frac{2\pi k h\,\Delta P}{\mu \ln(r_e/r_w)} \approx 0.0037\ \frac{\text{m}^3}{\text{s}}`, note: 'Here $k = 10^{-13}\\ \\text{m}^2$, $h = 10\\ \\text{m}$, $\\Delta P = 5\\times10^6\\ \\text{Pa}$, $\\mu = 0.001\\ \\text{Pa s}$ and $\\ln(5000) = 8.5$. That is about 320 m³ per day, or about 2000 barrels, at the conditions in the reservoir.' },
 
-      { heading: 'Check yourself' },
+      { heading: 'Practice' },
       { check: [
         { question: 'You make the hole of the well twice as wide. Does the flow double?', answer: 'No. The radius is inside the logarithm. $\\ln(5000) = 8.5$ becomes $\\ln(2500) = 7.8$, so the flow grows by only about 9%.' },
         { question: 'The layer is twice as thick. What happens to the flow?', answer: 'It doubles. $h$ is not inside the logarithm.' },

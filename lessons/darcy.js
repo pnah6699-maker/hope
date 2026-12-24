@@ -194,16 +194,16 @@
 
   addLesson({
     id: 'darcy',
-    group: 'Flow in porous media',
-    title: 'What makes fluid flow through rock?',
-    summary: 'Darcy’s law: pressure pushes the fluid, the rock and the thickness of the fluid hold it back.',
+    group: 'Porous media',
+    title: 'Darcy’s law',
+    needs: ['proportion', 'slope', 'partial'],
     blocks: [
-      { heading: 'A push and a resistance' },
-      { text: 'Drink through a straw and the liquid moves because the pressure in your mouth is lower than in the glass. Now imagine the straw is packed with sand. You must suck much harder to get the same drink.' },
-      { text: 'Flow through rock works like that. A pressure difference pushes, and the narrow pores resist. In 1856 the French engineer Henry Darcy measured how water runs through sand and found a surprisingly simple rule.' },
+      { heading: 'The idea' },
+      { text: 'When you drink through a straw, you make the pressure in your mouth lower than in the glass, and the higher pressure pushes the drink up to you. Now imagine that someone has filled your straw with sand. You can still drink, but you have to pull much harder, and it comes slowly.' },
+      { text: 'Oil in a rock is in the same situation. There is a push: a difference in pressure. And there is something that holds it back: the narrow, winding way through the grains. In 1856 a French engineer named Henry Darcy wanted clean water for his city, so he studied how water runs through sand. He found a rule that is so simple that we still use it every day.' },
 
-      { heading: 'Build Darcy’s law' },
-      { text: 'We change one thing at a time and watch the red arrow, which is the flow rate $q$.' },
+      { heading: 'Equation' },
+      { text: 'The best way to understand his rule is to change only one thing at a time. Keep your eyes on the red arrow. It shows the flow rate, $q$.' },
       { build: {
         figure: experiment,
         steps: [
@@ -216,8 +216,8 @@
         ],
       } },
 
-      { heading: 'What is permeability?' },
-      { text: 'Permeability comes from the size of the gaps. In a narrow gap, all of the fluid is close to a wall, and the walls hold it back.' },
+      { heading: 'What k means' },
+      { text: 'The first four things in this equation are easy to picture: how hard you push, how wide the rock is, how long it is, and how thick the fluid is. The last one, $k$, is about the rock itself. It is called <strong>permeability</strong>, and it tells you how easily the rock lets fluid through. What decides it is mostly the size of the gaps. In a narrow gap, all the fluid is near a wall and gets held back.' },
       { guess: {
         question: 'Guess first: the grains become twice as big, packed the same way. How much more fluid gets through?',
         options: ['The same amount', 'Twice as much', 'About four times as much'],
@@ -225,36 +225,36 @@
         explain: 'The porosity does not change, but every gap is twice as wide. Permeability grows with the <strong>square</strong> of the gap size, so it becomes about four times bigger.',
       } },
       { figure: pores },
-      { text: 'This is why $k$ is measured in square metres. Rock has very small values, so engineers use a unit named after Darcy: 1 darcy is about $10^{-12}\\ \\text{m}^2$. Reservoir rock is often between 1 and 1000 millidarcies (mD).' },
+      { text: 'If you put the units together, you will find that $k$ is measured in square metres. In rock this number is extremely small, so engineers use their own unit and named it after Darcy. One darcy is about $10^{-12}\\ \\text{m}^2$. Most reservoir rocks have even less, so you will usually see thousandths of a darcy, called millidarcies (mD). A rock with 1 mD is tight. A rock with 1000 mD is excellent.' },
 
-      { heading: 'From a whole block to a single point' },
-      { text: 'The pressure in a real reservoir changes from place to place, so we want Darcy’s law at one point, not across a whole block.' },
+      { heading: 'At a single point' },
+      { text: 'Darcy measured the pressure at two ends of a block. But in a real reservoir the pressure is a little different at every place. So we would like the rule to work at one single point. The trick is to make the block shorter and shorter, until it is just a thin slice.' },
       { steps: [
         { maths: tex`U = \frac{q}{A} = \frac{k}{\mu}\,\frac{P_1 - P_2}{L}`, why: 'Divide by the area to get the velocity. The area disappears.' },
         { maths: tex`\frac{P_2 - P_1}{L} \rightarrow \frac{dP}{dx}`, why: 'Make the block a very thin slice, $dx$. The change in pressure over it is $dP$. Their ratio is the slope of the pressure line.' },
         { maths: tex`U = -\frac{k}{\mu}\,\frac{dP}{dx}`, why: 'Darcy’s law had $P_1 - P_2$, but a slope is always “end minus start”, $P_2 - P_1$. Swapping them gives the minus sign.' },
       ] },
-      { text: 'The minus sign has a simple meaning: <strong>fluid runs downhill on the pressure line</strong>. Raise the right end and watch the flow turn around.' },
+      { text: 'The minus sign often causes trouble, but it says something you already know. Think of the pressure as a hill. A ball rolls down the hill, never up. Fluid does the same: it always runs <strong>down the pressure hill</strong>. If the line falls to the right, the fluid goes to the right. Lift the right end and watch the flow turn around.' },
       { figure: slope },
 
-      { heading: 'Flow in three directions' },
-      { text: 'Rock is not a pipe, so fluid can move along $x$, $y$ and $z$ at once. Each direction gets its own Darcy’s law, with its own permeability.' },
+      { heading: 'Three directions' },
+      { text: 'So far everything moved along one line. A reservoir is not a pipe, though. The fluid can go forwards, sideways and up at the same time. The nice thing is that we do not need a new rule. We just use Darcy’s law three times, once for each direction.' },
       { figure: directions },
       { equation: tex`U_x = -\frac{k_x}{\mu}\frac{\partial P}{\partial x} \qquad U_y = -\frac{k_y}{\mu}\frac{\partial P}{\partial y}`, note: 'The curly $\\partial$ only means “change along this one direction and keep the others still”.' },
-      { text: 'Many rocks were laid down in flat layers, so it is harder to flow up through them than along them. That is why $k_z$ is often smaller.' },
-      { text: 'The upward direction also needs gravity. You know from the <a href="#depth">depth lesson</a> that in still fluid the pressure drops by $\\rho g$ for every metre you go up. That drop only holds the fluid up. It does not move it, so we must take it away:' },
+      { text: 'Why should the rock have a different $k$ in each direction? Many rocks were made when sand and mud settled on the bottom of a sea, one thin layer after another, like the pages of a book. It is easy to slide something between the pages. It is hard to push through them. That is why flow up through the layers is usually more difficult, and $k_z$ is smaller.' },
+      { text: 'In the upward direction there is one more thing to think about: gravity. In still water the pressure gets lower by $\\rho g$ for every metre you go up, as we saw in <a href="#depth">pressure and depth</a>. So there is a pressure slope, but the water does not move, because this slope is only just enough to hold up its own weight. We have to take this part away and count only what is left over:' },
       { equation: tex`U_z = -\frac{k_z}{\mu}\left(\frac{\partial P}{\partial z} + \rho g\right)`, note: 'In still fluid $\\partial P/\\partial z = -\\rho g$. The bracket becomes zero, and so does the flow.' },
 
-      { heading: 'Try it with real numbers' },
+      { heading: 'Example' },
       { guess: {
         question: 'Guess first: water flows through good rock, 100 mD, with a pressure drop of 1 bar for every metre. How fast is $U$?',
         options: ['About 1 metre per second', 'About 1 metre per hour', 'About 1 metre per day'],
         right: 2,
         explain: 'With $k = 10^{-13}\\ \\text{m}^2$ and $\\mu = 0.001\\ \\text{Pa s}$: $U = \\frac{10^{-13}}{0.001} \\times 100\\,000 = 10^{-5}\\ \\text{m/s}$, which is about 0.9 m per day. Flow in rock is very slow, even with a strong push.',
       } },
-      { text: 'Darcy’s law works for smooth, slow flow when one fluid fills the pores. Very close to a gas well the flow can get too fast for it.' },
+      { text: 'Darcy’s law works very well as long as the fluid moves slowly and the pores are filled with just one fluid. That is the normal case. It becomes less exact where the flow is very fast, for example close to a strong gas well.' },
 
-      { heading: 'Check yourself' },
+      { heading: 'Practice' },
       { check: [
         { question: 'You double the pressure difference and also use a fluid that is twice as thick. What happens to the flow?', answer: 'Nothing. One change doubles it and the other halves it.' },
         { question: 'The pressure rises as you walk along $x$. Which way does the fluid flow?', answer: 'Back towards you, in the negative $x$ direction. Fluid flows from high pressure to low pressure.' },

@@ -95,13 +95,14 @@
   addLesson({
     id: 'buoyancy',
     group: 'Fluid mechanics',
-    title: 'Why does oil float on water?',
-    summary: 'Deeper water pushes harder, so the push from below always wins.',
+    title: 'Buoyancy',
+    needs: ['proportion'],
     blocks: [
-      { heading: 'A push from below' },
-      { text: 'Hold a ball under water and let go. It shoots up. Something is pushing it, and it is only the water. You already have what you need to explain it: <a href="#depth">pressure grows with depth</a>.' },
+      { heading: 'The idea' },
+      { text: 'Push a ball under water and you can feel it fighting back. Let it go and it jumps out. Nobody is pulling it up, so the water itself must be doing it. But how can water push something <strong>up</strong>?' },
+      { text: 'You already have the answer. In the lesson on <a href="#depth">pressure and depth</a> we saw that deeper water pushes harder. The bottom of the ball is a little deeper than the top. So the water pushes up on the bottom a little harder than it pushes down on the top. That small difference is what lifts the ball.' },
 
-      { heading: 'Build the equation' },
+      { heading: 'Equation' },
       { build: {
         figure: block,
         steps: [
@@ -112,13 +113,14 @@
           { maths: tex`F_b = \rho_w\, g\, V`, why: 'Height times area is the volume of the block. So the lift equals the <strong>weight of the water that the block pushed away</strong>. This is Archimedes’ principle.', set: { top: 0, bottom: 0, sides: 0, net: 1 } },
         ],
       } },
-      { text: 'The block also has its own weight, $\\rho g V$, which pulls it down. Compare the two:' },
+      { text: 'This last line is beautiful, because it says something very simple: the lift is equal to the weight of the water that had to move out of the way.' },
+      { text: 'Of course the block has its own weight too, $\\rho g V$, and that pulls it down. So it is a tug of war between the two:' },
       { equation: tex`F_{\text{net}} = (\rho_w - \rho)\, g\, V`, note: 'If the block is less dense than water, the result is positive and it rises. If it is denser, it sinks. Now you know why the block in the <a href="#density">density lesson</a> behaved as it did.' },
 
-      { heading: 'Why oil collects under a seal' },
-      { text: 'Rocks deep underground are usually full of water. Oil is less dense than water, and gas is much less dense, so both rise slowly through the pores. They keep going until they meet a rock they cannot get through.' },
+      { heading: 'How oil gets trapped' },
+      { text: 'Now let us take this underground. Deep rocks are usually full of water. When oil and gas appear in such a rock, they are less dense than the water around them, so they behave like the ball in the pool: they try to move up. They creep from pore to pore, sometimes for millions of years, until they reach a layer of rock that is too tight to pass. There they stop, and more and more of them collect.' },
       { figure: trap },
-      { text: 'A place like this is called a trap, and it is where wells are drilled. The three fluids always stack in the same order, sorted by density.' },
+      { text: 'This place is called a trap, and it is what people are looking for when they drill for oil. Notice that the three fluids always sort themselves in the same order, with no help from anyone: gas on top, then oil, then water. The lightest one simply ends up highest.' },
       { guess: {
         question: 'Guess first: which rises more strongly through water, a drop of oil or a gas bubble of the same size?',
         options: ['The oil', 'The gas', 'Both the same'],
@@ -126,7 +128,7 @@
         explain: 'Both push away the same amount of water, so the lift is the same. But the gas weighs much less, so more of the lift is left over.',
       } },
 
-      { heading: 'Check yourself' },
+      { heading: 'Practice' },
       { check: [
         { question: 'Oil has a density of 800 kg/m³ and water 1000 kg/m³. What is the net upward push on 1 m³ of oil in water?', answer: '$F = (1000 - 800) \\times 9.81 \\times 1 = 1962\\ \\text{N}$.' },
         { question: 'Does the lift get stronger when the same block is held deeper?', answer: 'No. Both pressures grow by the same amount, so their difference stays the same.' },

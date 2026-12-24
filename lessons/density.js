@@ -532,16 +532,16 @@
   addLesson({
     id: 'density',
     group: 'Fluid mechanics',
-    title: 'What is density?',
-    summary: 'Density tells you how much mass is packed into each bit of space.',
+    title: 'Density',
+    needs: ['proportion'],
     blocks: [
-      { heading: 'Same size, different mass' },
-      { text: 'Imagine two blocks that look the same size. One is wood and one is iron. You can lift the wood easily, but the iron surprises your arm. The iron has much more mass packed into the same space.' },
-      { text: '<strong>Mass</strong> is how much matter there is in total. <strong>Density</strong> is how much of it sits in each bit of space.' },
+      { heading: 'The idea' },
+      { text: 'Imagine two blocks of exactly the same size, one of wood and one of iron. You pick up the wood without any trouble. Then you try the iron, and your arm drops. They fill the same amount of space, but there is much more “stuff” inside the iron block.' },
+      { text: 'That amount of stuff is called <strong>mass</strong>. How tightly the stuff is packed into its space is called <strong>density</strong>. A suitcase is a good picture: you can put three shirts in it or thirty. The suitcase stays the same size, but it gets a lot heavier.' },
       { figure: scale },
 
-      { heading: 'Build the equation' },
-      { text: 'Here $m$ is mass, $V$ is volume (the space it fills) and $\\rho$ is density. That letter is the Greek “rho”, not a p. Press <strong>Next step</strong> and watch the yellow square.' },
+      { heading: 'Equation' },
+      { text: 'We need three letters. $m$ is the mass, $V$ is the volume (the space something fills), and $\\rho$ is the density. That last one looks like a p, but it is a Greek letter called “rho”. Press <strong>Next step</strong> and count the dots in the yellow square.' },
       { build: {
         figure: crowd,
         steps: [
@@ -552,11 +552,11 @@
           { maths: 'm = \\rho\\,V', why: 'Multiply both sides by $V$. In the picture: dots per square, times the number of squares, gives all the dots.', set: { mass: 2, volume: 2 } },
         ],
       } },
-      { text: 'It is the same idea as pressure. Pressure is force shared over an area, and density is mass shared over a volume. If the mass is not spread evenly, $m/V$ gives the average density.' },
+      { text: 'If you remember pressure, this will feel familiar. Pressure is a force shared over an area. Density is a mass shared over a volume. It is the same kind of sharing. And if the mass is not spread evenly, $m/V$ gives the average density.' },
 
-      { heading: 'The units' },
+      { heading: 'Units' },
       { equation: '\\text{unit of density} = \\frac{\\text{kg}}{\\text{m}^3}', note: 'A cubic metre is a big box, a little taller than a kitchen table. Filled with water, it holds about 1000 kg, as much as a small car.' },
-      { text: 'For small things, grams and cubic centimetres are easier. Press <strong>Next step</strong> to see how the two units connect.' },
+      { text: 'A cubic metre is too big for daily life, so people often use grams and cubic centimetres instead. Going from one to the other looks like a trick with zeros, but it is really just counting small cubes. Press <strong>Next step</strong> and count with me.' },
       { build: {
         figure: unitCube,
         steps: [
@@ -568,7 +568,7 @@
         ],
       } },
 
-      { heading: 'Does the amount matter?' },
+      { heading: 'Cutting a piece off' },
       { guess: {
         question: 'Guess first: you cut a block of iron in half. What is the density of one half?',
         options: ['Half as much', 'The same', 'Twice as much'],
@@ -576,41 +576,41 @@
         explain: 'Half the block has half the mass, but it also fills half the space. The two halves cancel in $m/V$. Move the slider below to see it.',
       } },
       { figure: cutting },
-      { text: 'So density belongs to the <strong>material</strong>, not to the piece you are holding. A drop of water and a full swimming pool have the same density, as long as they are equally warm.' },
+      { text: 'So density does not depend on how much you have. It belongs to the <strong>material</strong>. One drop of water and a whole swimming pool have the same density, as long as they are equally warm. That is what makes it so useful: if you measure the density of an unknown metal, you can often tell which metal it is.' },
 
-      { heading: 'Try it with real numbers' },
+      { heading: 'Example: air in a room' },
       { guess: {
         question: 'Guess first: how much mass does the air in a normal room have? The room is 5 m long, 4 m wide and 3 m high.',
         options: ['About 70 g', 'About 7 kg', 'About 70 kg'],
         right: 2,
         explain: 'The volume is $V = 5 \\times 4 \\times 3 = 60\\ \\text{m}^3$, and air has a density of about $1.2\\ \\text{kg/m}^3$. So $m = \\rho V = 1.2 \\times 60 = 72\\ \\text{kg}$, as much as an adult.',
       } },
-      { text: 'Fill the room one cubic metre at a time and watch the mass grow.' },
+      { text: 'Let us check that surprising answer. Fill the room with boxes of air, one cubic metre each, and watch the mass grow.' },
       { figure: room },
-      { text: 'Air has a very low density, but a room holds a lot of it.' },
+      { text: 'Each box of air weighs almost nothing. But a room holds many boxes, and a small number added up sixty times is no longer small. You do not notice this weight because the air pushes on you equally from all sides.' },
 
-      { heading: 'Why are some things denser?' },
-      { text: 'There are two reasons. The first is how closely the molecules are packed.' },
+      { heading: 'What makes something dense' },
+      { text: 'Why is iron denser than wood, or water denser than air? There are two reasons. The first one is how close together the molecules are. Look at the same small space in three different states.' },
       { figure: states },
-      { text: 'Water is a special case. When it freezes, its molecules lock into a pattern with gaps, so ice takes up <strong>more</strong> space than the water it came from. Most solids are denser than their liquid, but ice is less dense. Choose “Ice” above to see the gaps.' },
-      { text: 'The second reason is how heavy each atom is. Gold and aluminium pack their atoms almost equally closely, so blocks of the same size hold almost the same number of atoms. Add aluminium until the two sides are level.' },
+      { text: 'Water does something unusual. Almost every other material gets denser when it freezes. When water freezes, its molecules hold hands in a pattern that leaves holes in between, so ice needs <strong>more</strong> room than the water it came from. That is why a bottle of water can burst in the freezer. Choose “Ice” above to see the holes.' },
+      { text: 'The second reason is how heavy each single atom is. Gold and aluminium pack their atoms almost equally close together, so two blocks of the same size hold almost the same number of atoms. But put them on a balance and see what happens. Add aluminium blocks until both sides are level.' },
       { figure: balance },
-      { text: 'It takes about 7 blocks, because one gold atom is about 7 times heavier than one aluminium atom. That is why gold is about 7 times denser.' },
+      { text: 'You need about seven blocks. One gold atom is about seven times heavier than one aluminium atom, and that is the whole reason why gold is about seven times denser.' },
 
-      { heading: 'Can density change?' },
-      { text: 'Yes, if the same mass is made to fill a different space. Squeeze some air and some water equally hard and compare them. Then set the pressure back to 1 bar and heat them.' },
+      { heading: 'Squeezing and heating' },
+      { text: 'Can the density of something change? Yes. The mass stays the same, but you can make it fill a smaller or a bigger space. Below there is air on the left and water on the right. Squeeze both of them equally hard. Then put the pressure back to 1 bar and warm them up.' },
       { figure: squeeze },
-      { text: 'A gas is mostly empty space, so its molecules are easy to push closer together. In a liquid they already touch, so there is almost no space left to squeeze out. That is why we usually treat the density of a liquid as constant.' },
-      { text: 'Heating does the opposite of squeezing. Most things spread out when they get hotter, so their density drops. From 20 °C to 75 °C, water loses only about 2% of its density, but air loses about 16%.' },
+      { text: 'The air gives way easily, because a gas is mostly empty space and its molecules can move closer together. The water hardly moves. Its molecules already touch each other, so there is no free space left to squeeze out. For this reason we usually treat the density of a liquid as a fixed number, and most of the time that is good enough.' },
+      { text: 'Heating works the other way. When things get warmer, their molecules move more and need more room, so the density goes down. From 20 °C to 75 °C, water loses only about 2% of its density, but air loses about 16%. This is why warm air rises above a heater.' },
 
-      { heading: 'Float or sink?' },
-      { text: 'To know if a solid block floats in water, you do not need its size or its mass. You only need to compare the two densities. Move the slider to each material on the line and see what happens.' },
+      { heading: 'Floating and sinking' },
+      { text: 'Will a solid block float or sink? You do not need to know how big it is or how heavy it is. You only need to compare its density with the density of the liquid. If it is less dense, it floats. If it is denser, it sinks. Move the slider to each material on the line and see.' },
       { figure: floating },
-      { text: 'Remember the gaps in ice. They bring it down to about 917 kg/m³, so about nine tenths of it stays under the water. This is why most of an iceberg is hidden.' },
-      { text: 'Comparing with water is so useful that it has its own name, <strong>specific gravity</strong>.' },
+      { text: 'Remember the holes in ice. Because of them, ice has a density of about 917 kg/m³, a little less than water. So ice floats, but only just: about nine tenths of it stays under the surface. That is why the part of an iceberg you can see is only a small part of it.' },
+      { text: 'People compare things with water so often that this comparison has its own name: <strong>specific gravity</strong>. A specific gravity of 0.8 simply means “0.8 times as dense as water”.' },
       { equation: '\\text{SG} = \\frac{\\rho}{\\rho_{\\text{water}}}', note: 'It has no unit, because it is one density divided by another. In water, below 1 floats and above 1 sinks.' },
 
-      { heading: 'Check yourself' },
+      { heading: 'Practice' },
       { check: [
         { question: 'A block has a mass of 540 kg and a volume of 0.2 m³. What is its density?', answer: '$\\rho = m/V = 540/0.2 = 2700\\ \\text{kg/m}^3$. That matches aluminium.' },
         { question: 'You drink half of a bottle of water. What happens to the density of the water that is left?', answer: 'Nothing. Half the mass is left, and it fills half the space.' },

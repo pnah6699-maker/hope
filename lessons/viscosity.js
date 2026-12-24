@@ -77,18 +77,18 @@
   addLesson({
     id: 'viscosity',
     group: 'Fluid mechanics',
-    title: 'What makes honey thick?',
-    summary: 'Viscosity is the friction inside a fluid.',
+    title: 'Viscosity',
+    needs: ['proportion', 'slope'],
     blocks: [
-      { heading: 'Some fluids fight back' },
-      { text: 'Stir a cup of water, then a jar of honey. Honey needs a much harder push for the same speed. Nothing is wrong with your spoon: the honey is rubbing against itself.' },
+      { heading: 'The idea' },
+      { text: 'Stir a cup of water with a spoon, and then try the same in a jar of honey. The honey pushes back much more. The spoon is the same and your hand is the same, so it must be something about the honey.' },
       { figure: race },
-      { text: 'When a fluid flows, its layers slide over each other, like a pack of cards pushed from the top. Each layer drags on the next one. <strong>Viscosity</strong> tells you how strong that drag is.' },
+      { text: 'Think of a fluid as a pack of cards lying on a table. When you push the top card, it drags the next one along, that one drags the next, and so on. The cards rub against each other. In a fluid the layers do the same thing. In water they slide past each other easily. In honey they hold on to each other tightly. <strong>Viscosity</strong> is the word for how strongly the layers rub.' },
 
-      { heading: 'Fluid sticks to walls' },
-      { text: 'One surprising fact comes first: the fluid that touches a solid wall does not slide along it. It sticks. This is called the <strong>no-slip condition</strong>, and it is why dust stays on the blades of a running fan.' },
+      { heading: 'Sticking to the wall' },
+      { text: 'Before we build the equation, there is one fact that most people do not expect. The fluid that touches a wall does not slide along it. It sticks to it and stays completely still. The next layer moves a little, the one after that a bit more, and so on. You can see this on a fan: even when it runs at full speed, the dust on its blades does not blow away, because the air right at the blade is not moving over it. This is called the <strong>no-slip condition</strong>.' },
 
-      { heading: 'Build the equation' },
+      { heading: 'Equation' },
       { build: {
         figure: plates,
         steps: [
@@ -100,10 +100,10 @@
           { maths: tex`\tau = \frac{F}{A} = \mu\,\frac{du}{dy}`, why: 'Divide by the area. $\\tau$ (“tau”) is the drag on each square metre, called shear stress. $du/dy$ is how quickly the velocity changes from one layer to the next.', set: { speed: 1, area: 1, gap: 1, mu: 1 } },
         ],
       } },
-      { text: 'Read the last line in words: <strong>friction = thickness of the fluid × how differently neighbouring layers move</strong>. If all the layers move together, there is no friction at all.' },
+      { text: 'Let us say the last line in plain words: <strong>the rubbing depends on how thick the fluid is, and on how differently two neighbouring layers move</strong>. If all the layers move at the same speed, nothing rubs, and there is no friction at all. If one layer moves fast and the one next to it is almost still, they rub hard.' },
 
-      { heading: 'How thick is thick?' },
-      { text: 'The unit is the pascal second (Pa s). Engineers mostly use a unit one thousand times smaller, the centipoise (cP), because water is very close to 1 cP.' },
+      { heading: 'Examples' },
+      { text: 'Viscosity is measured in pascal seconds (Pa s). That unit is a bit too big for everyday fluids, so people use a smaller one called the centipoise, or cP. It is easy to remember, because water is almost exactly 1 cP. So when someone says an oil is 50 cP, you can think: fifty times thicker than water.' },
       { steps: [
         { maths: tex`\text{natural gas} \approx 0.02\ \text{cP}`, why: 'Gases are very thin.' },
         { maths: tex`\text{water} \approx 1\ \text{cP}`, why: 'At room temperature.' },
@@ -116,12 +116,12 @@
         right: 0,
         explain: 'Warm honey runs off a spoon easily, and oil does the same. This is why steam is pumped into reservoirs with very thick oil.',
       } },
-      { text: 'Fluids that follow this simple rule are called Newtonian. Water, gas and most oils do. Some fluids do not: ketchup gets thinner when you shake it.' },
+      { text: 'Water, gas and most oils follow this simple rule, and they are called Newtonian fluids. Some fluids are more playful. Ketchup refuses to come out of the bottle, but becomes thin once you shake it. We will stay with the simple ones here.' },
 
-      { heading: 'Why this matters in rock' },
-      { text: 'A rock is full of narrow gaps, so almost all of the fluid is close to a wall. The fluid sticks to the grains, and the drag is large everywhere. That is why $\\mu$ sits at the bottom of <a href="#darcy">Darcy’s law</a>.' },
+      { heading: 'In rock' },
+      { text: 'Why do we care about this in a rock? The gaps between the grains are extremely narrow, so almost all of the fluid is close to a wall. The part that touches the wall sticks to it and holds back the rest. In other words, there is rubbing everywhere. That is why the viscosity $\\mu$ appears at the bottom of <a href="#darcy">Darcy’s law</a>: the thicker the fluid, the slower it comes out.' },
 
-      { heading: 'Check yourself' },
+      { heading: 'Practice' },
       { check: [
         { question: 'Two plates of 0.5 m² are 1 mm apart, with oil of 0.1 Pa s between them. What force moves the top one at 0.2 m/s?', answer: '$F = \\mu A V/d = 0.1 \\times 0.5 \\times 0.2/0.001 = 10\\ \\text{N}$.' },
         { question: 'Why does the same fluid drag harder in a narrow gap than in a wide one?', answer: 'The velocity has to drop to zero at the walls over a shorter distance, so neighbouring layers move more differently.' },

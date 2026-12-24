@@ -97,18 +97,19 @@
 
   addLesson({
     id: 'compressibility',
-    group: 'Flow in porous media',
-    title: 'Why does oil come out at all?',
-    summary: 'Liquids are squeezed underground. When the pressure falls, they expand and push themselves out.',
+    group: 'Porous media',
+    title: 'Compressibility',
+    needs: ['slope', 'partial'],
     blocks: [
-      { heading: 'A squeezed liquid' },
-      { text: 'Deep underground, oil is under a huge pressure. In the <a href="#density">density lesson</a> we said that liquids hardly shrink when you squeeze them. “Hardly” is not “never”, and here the small difference matters.' },
-      { text: 'When a well opens, the pressure in the rock falls. The oil expands a little, no longer fits in its pores, and the extra is pushed out. Lower the pressure and watch the jar.' },
+      { heading: 'The idea' },
+      { text: 'Here is something strange. Take a reservoir that is closed on all sides. Nobody is pumping anything into it. Yet when you drill a hole, oil comes out. What is pushing it?' },
+      { text: 'The oil is pushing itself. Far below the ground it is under an enormous pressure, so it is squeezed, a little like a spring. In the lesson on <a href="#density">density</a> we said that liquids hardly get smaller when you squeeze them. But “hardly” is not “never”, and here that small difference is what matters.' },
+      { text: 'When the well is opened, the pressure in the rock goes down. Now the oil is squeezed less, so it gets a tiny bit bigger. But the pores are already full! The part that no longer fits has to go somewhere, and it goes into the well. Lower the pressure below and watch the jar.' },
       { figure: spill },
-      { text: 'Only about 3% of the oil comes out, even for a very large pressure drop. But 3% of a whole oil field is a lot of oil.' },
+      { text: 'Only about 3% comes out this way, even when the pressure drops a lot. That may sound disappointing. But 3% of a whole oil field can be millions of barrels. It also explains why the pressure in a reservoir falls while it is producing, and why people later push water in to keep it up.' },
 
-      { heading: 'Build the equation' },
-      { text: 'We want one number that says how easily a fluid is squeezed. It is called the <strong>compressibility</strong>, $c$.' },
+      { heading: 'Equation' },
+      { text: 'We need a number that says how easily something can be squeezed. It is called the <strong>compressibility</strong>, and its letter is $c$. A steel ball has a very small $c$. A gas has a large one.' },
       { build: {
         figure: piston,
         steps: [
@@ -121,7 +122,7 @@
         ],
       } },
 
-      { heading: 'How big is it?' },
+      { heading: 'Examples' },
       { steps: [
         { maths: tex`c_{\text{water}} \approx 0.000045\ \text{per bar}`, why: 'Very stiff. 100 bar shrinks water by less than half a percent.' },
         { maths: tex`c_{\text{oil}} \approx 0.00015\ \text{per bar}`, why: 'A typical value for oil with all its gas still dissolved. It is about three times easier to squeeze than water.' },
@@ -135,10 +136,10 @@
       } },
 
       { heading: 'The rock helps too' },
-      { text: 'The fluid pressure also holds the pores open. When it falls, the weight of the rock above squeezes the pores a little smaller, like pressing a wet sponge. That pushes out some more fluid. So for a real reservoir we add everything together:' },
+      { text: 'There is a second helper that people often forget: the rock. The rock above is very heavy, and part of that weight is carried by the fluid in the pores. When the fluid pressure goes down, the grains have to carry more, and the pores get squeezed a little, like a wet sponge in your hand. This pushes out some more fluid. So for a real reservoir we add up everything that helps:' },
       { equation: tex`c = c_o S_o + c_w S_{wc} + c_f`, note: '$S_o$ and $S_{wc}$ are the shares of the pore space filled with oil and with water. $c_f$ is for the rock.' },
 
-      { heading: 'Check yourself' },
+      { heading: 'Practice' },
       { check: [
         { question: 'Oil with $c = 0.00015$ per bar fills 2000 m³ of pores. The pressure falls by 50 bar. How much oil is pushed out?', answer: '$\\Delta V = c V \\Delta P = 0.00015 \\times 2000 \\times 50 = 15\\ \\text{m}^3$.' },
         { question: 'Why is there a minus sign in $c = -\\frac{1}{V}\\frac{\\partial V}{\\partial P}$ but not in the version with density?', answer: 'Volume goes down when pressure goes up. Density goes up when pressure goes up.' },

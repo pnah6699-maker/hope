@@ -97,16 +97,16 @@
   addLesson({
     id: 'pipe-flow',
     group: 'Fluid mechanics',
-    title: 'Why is a wide pipe so much better?',
-    summary: 'Poiseuille’s law: twice the radius gives sixteen times the flow.',
+    title: 'Pipe flow',
+    needs: ['proportion', 'slope', 'integral'],
     blocks: [
-      { heading: 'A narrow straw' },
-      { text: 'Try to drink a milkshake through a very thin straw. It is not just a little harder than with a thick straw, it is almost impossible. This lesson shows why, and the answer explains a lot about rock.' },
+      { heading: 'The idea' },
+      { text: 'Have you ever tried to drink a thick milkshake through a very thin straw? You pull and pull, and almost nothing comes. With a wide straw it is easy. The difference is much bigger than you would expect, and this lesson shows where it comes from. Change the size of the pipe below and watch the fluid.' },
       { figure: lanes },
-      { text: 'The fluid sticks to the wall, so it drags on the layer next to it, and that layer drags on the next. In a wide pipe, the middle is far away from this drag.' },
+      { text: 'Remember that fluid sticks to the wall. The layer at the wall stands still, and it holds back the layer next to it, which holds back the next one. In a thin pipe, every bit of fluid is close to a wall, so everything is held back. In a wide pipe, the fluid in the middle is far away from all that rubbing and can run freely.' },
 
-      { heading: 'Build the equation' },
-      { text: 'The flow is slow and smooth (laminar), and it does not speed up or slow down. So the push and the drag must balance exactly. Look at a core of fluid in the middle of the pipe.' },
+      { heading: 'Equation' },
+      { text: 'To find the equation we use one simple idea. The flow is steady, so it is not getting faster or slower. That can only be true if the push from behind and the rubbing from the sides are exactly equal. We look at a round piece of fluid in the middle of the pipe and write down both.' },
       { build: {
         figure: inside,
         steps: [
@@ -119,9 +119,9 @@
           { maths: tex`q = U\,\pi R^2 = \frac{\pi R^4\,\Delta P}{8\mu L}`, why: 'Flow rate is velocity times area. This is Poiseuille’s law.', set: { core: 0.95, push: 0, drag: 0, profile: 1 } },
         ],
       } },
-      { text: 'Where does $R^4$ come from? Twice the radius gives four times the area, and the fluid also moves four times faster because the middle is further from the wall. Four times four is sixteen.' },
+      { text: 'The most surprising part is $R^4$, the radius multiplied by itself four times. Here is where it comes from. Make the pipe twice as wide. First, its opening becomes four times bigger, because area grows with the square of the width. Second, the fluid in the middle is now further from the wall, so it also runs four times faster. Four times more room and four times more speed gives sixteen times the flow.' },
 
-      { heading: 'One big pipe or many small ones?' },
+      { heading: 'Big and small pipes' },
       { guess: {
         question: 'Guess first: how many small pipes do you need to replace one pipe with twice their radius?',
         options: ['2', '4', '16'],
@@ -129,9 +129,9 @@
         explain: 'Four small pipes have the same open area as the big one, but there is far more wall for the fluid to rub on. You need sixteen for the same flow.',
       } },
       { figure: bundle },
-      { text: 'Remember this picture. A rock with many tiny pores and a rock with a few big ones can have exactly the same porosity, but the one with big pores lets much more fluid through.' },
+      { text: 'Please remember this picture when you think about rock. Two rocks can have exactly the same amount of empty space inside. But if one has a few large pores and the other has thousands of tiny ones, the first lets the fluid run and the second hardly lets it through.' },
 
-      { heading: 'Check yourself' },
+      { heading: 'Practice' },
       { check: [
         { question: 'A pipe is half blocked by wax, so its radius is halved. How much flow is left with the same push?', answer: '$(1/2)^4 = 1/16$, about 6% of what it was.' },
         { question: 'You double the length of the pipe and double the pressure difference. What happens to the flow?', answer: 'Nothing. $q$ grows with $\\Delta P$ and falls with $L$, so the two changes cancel.' },

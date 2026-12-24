@@ -362,17 +362,17 @@
   addLesson({
     id: 'pressure',
     group: 'Fluid mechanics',
-    title: 'What is pressure?',
-    summary: 'Pressure tells you how concentrated a push is.',
+    title: 'Pressure',
+    needs: ['proportion'],
     blocks: [
-      { heading: 'Start with a push' },
-      { text: 'Press your palm against a table. Now press just as hard with one fingertip. The push is the same, but the fingertip feels it much more, because the whole push is squeezed into a small area.' },
-      { text: '<strong>Force</strong> is how hard you push in total. <strong>Pressure</strong> is how much of that push lands on each bit of area.' },
-      { text: 'Keep the force the same, make the area smaller, and watch the block sink.' },
+      { heading: 'The idea' },
+      { text: 'Press your palm flat on a table. Now push just as hard with only the tip of one finger. You are using the same strength, but your fingertip starts to hurt and your palm does not. Why? With your palm, the push is spread over a large area, so every small piece of skin takes only a little of it. With your fingertip, the whole push lands on one tiny spot.' },
+      { text: 'So there are two different things here. <strong>Force</strong> is the whole push, all of it together. <strong>Pressure</strong> tells you how much of that push lands on each small piece of area. This is also why a sharp knife cuts better than a blunt one: the edge is so thin that even a gentle push becomes a very high pressure.' },
+      { text: 'Try it below. Leave the force alone and make the area smaller. The block sinks deeper, even though nobody is pushing harder.' },
       { figure: pushOnGround },
 
-      { heading: 'Build the equation' },
-      { text: 'Here $P$ is pressure, $F$ is force and $A$ is area. The sign $\\propto$ means “grows in step with”. Press <strong>Next step</strong> and watch the arrows.' },
+      { heading: 'Equation' },
+      { text: 'Let us write this down with letters. $P$ is the pressure, $F$ is the force, and $A$ is the area. You will also see the sign $\\propto$. It means “changes in step with”: if one doubles, the other doubles too. Press <strong>Next step</strong> and keep an eye on the red arrows.' },
       { build: {
         figure: derivationBlock,
         steps: [
@@ -383,9 +383,9 @@
           { maths: 'F = P\\,A', why: 'Multiply both sides by $A$. In the picture: add up all the red arrows and you get the whole force back.', set: { force: 400, area: 200 } },
         ],
       } },
-      { text: 'This is for a force that pushes straight onto the surface and is spread evenly. If it is uneven, $F/A$ gives the average pressure.' },
+      { text: 'In words: take the whole push and share it out over the area. A big push on a small area gives a high pressure. A small push on a big area gives a low one. If the push is not spread evenly, then $F/A$ gives you the average.' },
 
-      { heading: 'The units' },
+      { heading: 'Units' },
       { equation: '1\\ \\text{Pa} = 1\\ \\frac{\\text{N}}{\\text{m}^2}', note: 'One pascal is tiny: roughly a small apple’s weight spread over a table top. So larger units are common.' },
       { steps: [
         { maths: '1\\ \\text{kPa} = 1000\\ \\text{Pa}', why: 'Kilopascal.' },
@@ -393,12 +393,12 @@
         { maths: '1\\ \\text{psi} \\approx 6895\\ \\text{Pa}', why: 'Pounds per square inch. The air around you is about 14.7 psi.' },
       ] },
 
-      { heading: 'Try it with real numbers' },
-      { text: 'A 60 kg person pushes on the floor with their weight, $F = 60 \\times 9.81 \\approx 589\\ \\text{N}$. Flat shoes touch about 300 cm² of floor. Balancing on two narrow heels touches only about 2 cm². Change the shoes and see what the floor feels.' },
+      { heading: 'Example' },
+      { text: 'Think of a person who weighs 60 kg. The floor has to carry their weight, which is $F = 60 \\times 9.81 \\approx 589\\ \\text{N}$. In flat shoes, about 300 cm² of shoe touches the floor. Standing only on two narrow heels, it is about 2 cm². The person has not become any heavier, but look what happens to the floor.' },
       { figure: shoes },
 
-      { heading: 'How does a fluid push?' },
-      { text: 'A fluid is anything that flows, so liquids and gases are both fluids. A gas is made of a huge number of tiny molecules that never stop moving. Each time one hits a wall and bounces off, it gives the wall a tiny push. All those hits together are the pressure of the gas.' },
+      { heading: 'Pressure in a gas and a liquid' },
+      { text: 'Gases and liquids push too, even though they have no hands. A gas is made of a huge number of tiny molecules that fly around all the time. When one of them hits a wall, it bounces back and gives the wall a very small knock. One knock is nothing. But billions of billions of them arrive every second, and together they feel like one steady push. That steady push is the pressure of the gas.' },
       { guess: {
         question: 'Guess first: every molecule now moves twice as fast. What happens to the pressure?',
         options: ['It stays the same', 'It doubles', 'It becomes four times bigger'],
@@ -406,18 +406,18 @@
         explain: 'Each molecule hits twice as hard, and it also comes back twice as often. Two times two is four. Set the speed to 2 below and wait a few seconds for the needle.',
       } },
       { figure: box },
-      { text: 'The number of molecules is simpler: twice as many give twice the hits, so twice the pressure.' },
-      { text: 'In a liquid the molecules are packed closely, so they also press directly on their neighbours. The result is the same: a steady push on every surface the liquid touches.' },
+      { text: 'The number of molecules works in a simpler way. If you put twice as many molecules in the same box, there are twice as many knocks, so the pressure doubles. This is what happens when you pump air into a tyre.' },
+      { text: 'In a liquid the molecules are not flying around freely. They are packed close together, like people in a crowded bus, and each one leans on the ones next to it. The result is the same: the liquid pushes on everything it touches.' },
 
-      { heading: 'Which way does pressure push?' },
-      { text: 'In a fluid at rest, the pressure at a point is the same in every direction. To see why, look at what would happen if it were not.' },
+      { heading: 'Direction' },
+      { text: 'Now a question that confuses many people: which way does pressure push? In a fluid that is not moving, it pushes equally in every direction: down, up and sideways. To see why, let us imagine that it did not, and see what goes wrong.' },
       { figure: blob },
-      { text: 'Still water stays still, so the pushes on every tiny blob must be equal. Now put a very small plate in that water and turn it.' },
+      { text: 'If one side pushed harder, the little blob of water would start to move. But we said that the water is still. So the pushes from all sides must be equal. Now put a tiny plate into the same water and turn it any way you like.' },
       { figure: turningPlate },
-      { text: 'The plate has to be very small. On a large tilted plate the lower edge is deeper, where the pressure is a little higher, so the arrows would not all be equal.' },
-      { text: 'So pressure has no direction. It is just a number at each point in the fluid. The <strong>force</strong> does have a direction: straight onto the surface, whichever way that surface faces.' },
+      { text: 'The plate has to be very small for this to be exactly true. On a big plate that is tilted, the lower edge is deeper in the water, and the pressure is a little higher there.' },
+      { text: 'So pressure itself does not point anywhere. It is just a number that belongs to each place in the fluid, like temperature. What does point somewhere is the <strong>force</strong> on a surface. It always pushes straight at the surface, whichever way that surface is facing.' },
 
-      { heading: 'Check yourself' },
+      { heading: 'Practice' },
       { check: [
         { question: 'The force doubles and the area also doubles. What happens to the pressure?', answer: 'Nothing. Twice the push is spread over twice the area, so each bit of area feels the same as before.' },
         { question: 'A 200 N force pushes on 0.5 m². What is the pressure?', answer: '$P = F/A = 200/0.5 = 400\\ \\text{Pa}$.' },

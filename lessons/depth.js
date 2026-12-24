@@ -354,17 +354,17 @@
   addLesson({
     id: 'depth',
     group: 'Fluid mechanics',
-    title: 'Why does pressure grow with depth?',
-    summary: 'Deeper water has more water above it to hold up.',
+    title: 'Pressure and depth',
+    needs: ['proportion'],
     blocks: [
-      { heading: 'Water has weight' },
-      { text: 'Swim to the bottom of a deep pool and your ears start to hurt. The water is pressing harder on them than it did near the surface. Why?' },
-      { text: 'Think of the water as layers stacked on top of each other. Each layer has weight, so it pushes on the layer below. The lowest layer has to carry all the others.' },
+      { heading: 'The idea' },
+      { text: 'If you have ever dived to the bottom of a deep pool, you know the feeling: your ears start to hurt. Near the surface everything was fine. The water down there is the same water. So why does it press harder?' },
+      { text: 'Imagine that the water is made of layers, like a pile of books. The top book carries nothing. The second one carries one book. The book at the very bottom carries the whole pile. Water works in the same way. Every layer has weight, and it rests on the layer below it.' },
       { figure: layers },
-      { text: 'That is the whole idea. The deeper you go, the more water there is above you, so the pressure is higher.' },
+      { text: 'That is really the whole idea. The deeper you go, the more water there is above your head, and all of it has to be held up. More water above means more pressure.' },
 
-      { heading: 'Build the equation' },
-      { text: 'Now put numbers on it. Pick one column of still water, with a base area $A$, that goes down to a depth $h$. We already have the two tools we need: $m = \\rho V$ from the density lesson and $P = F/A$ from the pressure lesson.' },
+      { heading: 'Equation' },
+      { text: 'Now let us find out exactly how much. Choose one column of still water, like an invisible glass of water standing inside the pool. Its bottom has an area $A$, and it reaches down to a depth $h$. We will find its weight, and then share that weight over the bottom. You already know both tools: $m = \\rho V$ from <a href="#density">density</a> and $P = F/A$ from <a href="#pressure">pressure</a>.' },
       { build: {
         figure: column,
         steps: [
@@ -375,14 +375,14 @@
           { maths: 'P = \\rho g h', why: 'The $A$ cancels. In the picture: a column twice as wide weighs twice as much, but it also stands on twice the area. The red arrows stay the same length.', set: { area: 2, mass: 1, weight: 1, press: 1 } },
         ],
       } },
-      { text: 'What about the water around the column? It pushes on the sides, but only sideways, so it does not help to hold up the weight.' },
-      { text: 'We used one density for the whole column. That works well for liquids, because they are so hard to squeeze.' },
+      { text: 'You may ask: what about the water around the column? It does push on it, but only from the sides. A push from the side cannot carry any weight. So all of it rests on the bottom.' },
+      { text: 'We also used one single density for the whole column. For liquids this is fine, because they are so hard to squeeze that the water at the bottom is almost exactly as dense as the water at the top.' },
 
-      { heading: 'Do the units work?' },
+      { heading: 'Units' },
       { equation: '\\frac{\\text{kg}}{\\text{m}^3} \\times \\frac{\\text{N}}{\\text{kg}} \\times \\text{m} = \\frac{\\text{N}}{\\text{m}^2} = \\text{Pa}', note: 'The kilograms cancel, and one of the three metres cancels. What is left is force over area, which is pressure.' },
 
-      { heading: 'Do not forget the air' },
-      { text: 'The water is not the only thing above you. The air has weight too, and it presses on the surface of the water. The water passes that push down to every depth. So the total pressure has two parts.' },
+      { heading: 'Adding the air' },
+      { text: 'There is one thing we have left out. Above the water there is air, many kilometres of it, and air has weight too. It rests on the surface of the water, and the water passes this push on to everything below. So a diver feels two things at once: the air and the water.' },
       { equation: 'P = P_0 + \\rho g h', note: '$P_0$ is the pressure at the surface. At sea level the air gives about 101 kPa.' },
       { guess: {
         question: 'Guess first: how deep must a diver go for the pressure to be twice what it is at the surface?',
@@ -391,9 +391,9 @@
         explain: 'The water has to add another 101 kPa. In the sea, $h = P/(\\rho g) = 101\\,000/(1025 \\times 9.81) \\approx 10\\ \\text{m}$. So 10 m of water pushes about as hard as all the air above you.',
       } },
       { figure: diver },
-      { text: 'Every 10 m adds about 100 kPa more. The arrows come from all sides, because pressure in a fluid pushes in every direction.' },
+      { text: 'So every 10 metres of sea water adds about as much pressure as all the air in the sky. The arrows around the diver come from every side, because a fluid at rest pushes in all directions. The diver is not pushed down. They are squeezed.' },
 
-      { heading: 'Does the shape matter?' },
+      { heading: 'Shape of the container' },
       { guess: {
         question: 'Guess first: these vessels are filled to the same height. Where is the pressure at the bottom highest?',
         options: ['Under the one with the wide bottom', 'Under the one with the wide top', 'It is the same under all of them'],
@@ -401,15 +401,15 @@
         explain: 'Look at $P = \\rho g h$. It has the density, gravity and the depth, but nothing about the width or the shape.',
       } },
       { figure: connected },
-      { text: 'The vessels are joined, so there is a simple way to see it. If the pressure under one of them were higher, it would push water along the tube into the others. The water stays still, so the pressures must be equal.' },
-      { text: 'The vessel with the wide top does hold more water, but its sloping walls carry the extra weight.' },
+      { text: 'Most people expect the vessel with the most water to push the hardest. Here is a way to see why it does not. The four vessels are joined at the bottom. Suppose the pressure under one of them really was higher. Then it would push water through the tube into the others, and the levels would start to move. But they stand still. So the pressure under all four must be the same.' },
+      { text: 'And what about the extra water in the vessel with the wide top? It is held up by the sloping walls, not by the bottom. Only the water straight above the bottom counts.' },
 
-      { heading: 'Does the liquid matter?' },
-      { text: 'Yes. A denser liquid has more mass in every layer, so the pressure grows faster on the way down. Change the liquid and watch the line.' },
+      { heading: 'Other liquids' },
+      { text: 'The kind of liquid does make a difference. In a denser liquid every layer is heavier, so the pressure climbs faster as you go down. Change the liquid below and watch how the line leans.' },
       { figure: graph },
-      { text: 'The line is straight because every extra metre adds the same amount, $\\rho g$. In water that is about 9.8 kPa for each metre. A denser liquid leans the line further to the right.' },
+      { text: 'Why is the line perfectly straight? Because each extra metre of depth adds the same amount again: $\\rho g$. In water that is about 9.8 kPa for every metre, whether it is the first metre or the hundredth. The line for honey leans more, which simply means that every metre of honey is heavier.' },
 
-      { heading: 'Check yourself' },
+      { heading: 'Practice' },
       { check: [
         { question: 'What pressure does the water alone add at the bottom of a pool 3 m deep?', answer: '$P = \\rho g h = 1000 \\times 9.81 \\times 3 = 29\\,430\\ \\text{Pa}$, or about 29 kPa.' },
         { question: 'You are 2 m under the surface, first in a small pool and then in a huge lake. Both have fresh water. Where is the pressure higher?', answer: 'It is the same. Only the depth counts, not how much water there is around you.' },

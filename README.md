@@ -15,10 +15,10 @@ The font is Palatino Linotype, set once as `--font` at the top of `style.css`.
 
 ```js
 addLesson({
-  id: 'my-lesson',            // used in the address: #my-lesson (home, lessons, lesson and main are taken)
+  id: 'my-lesson',            // used in the address: #my-lesson (home, lessons, lesson, main and menu are taken)
   group: 'Group name',        // heading it sits under in the lesson list
-  title: 'Lesson title',
-  summary: 'One sentence.',
+  title: 'Short name',        // one or two words; it goes in the bar at the top
+  needs: ['slope'],           // maths lessons to point to
   blocks: [
     { heading: 'The idea' },
     { text: 'Plain words, with inline maths like $y = mx$.' },
@@ -56,4 +56,4 @@ addLesson({
 
 2. Add `<script src="lessons/my-lesson.js"></script>` between the lesson comments in `index.html`.
 
-3. After changing any file, raise the number in `?v=3` everywhere in `index.html`. It makes browsers fetch the new files instead of mixing them with old saved ones.
+3. After changing any file, raise the number in `?v=4` everywhere in `index.html`. It makes browsers fetch the new files instead of mixing them with old saved ones.

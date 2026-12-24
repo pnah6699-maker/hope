@@ -123,16 +123,16 @@
 
   addLesson({
     id: 'flow-rate',
-    group: 'Flow in porous media',
-    title: 'How fast does the fluid move?',
-    summary: 'Flow rate counts volume per second. Velocity tells you how far the fluid travels.',
+    group: 'Porous media',
+    title: 'Flow rate',
+    needs: ['proportion'],
     blocks: [
-      { heading: 'Two ways to measure flow' },
-      { text: 'Put a bucket under a tap and time how fast it fills. That is the <strong>flow rate</strong>, $q$: how much volume passes each second.' },
-      { text: 'Now drop a leaf in a river and watch it drift. That is the <strong>velocity</strong>, $U$: how far the water travels each second. A wide slow river and a narrow fast one can have the same flow rate.' },
+      { heading: 'The idea' },
+      { text: 'Put a bucket under a tap and look at your watch. If the bucket holds 10 litres and is full after 20 seconds, then half a litre comes out every second. This is the <strong>flow rate</strong>, $q$. It tells you <strong>how much</strong> passes by.' },
+      { text: 'Now throw a leaf into a river and walk along with it. If you have to walk one metre each second to stay beside it, then that is the <strong>velocity</strong>, $U$. It tells you <strong>how fast</strong> the water moves. These are two different things. A wide, lazy river can bring much more water than a fast little stream.' },
 
-      { heading: 'Build the equation' },
-      { text: 'Watch the fluid that crosses the yellow frame, and ask how much of it there is.' },
+      { heading: 'Equation' },
+      { text: 'How are the two connected? Imagine a frame standing in the water, and colour all the water that goes through it. After a while there is a coloured block on the other side. If we know how big that block is, we know how much has passed.' },
       { build: {
         figure: crossing,
         steps: [
@@ -144,7 +144,7 @@
         ],
       } },
 
-      { heading: 'Less room means more speed' },
+      { heading: 'Narrow places' },
       { guess: {
         question: 'Guess first: a channel narrows to half its area. The flow rate stays the same. What does the velocity do?',
         options: ['It halves', 'It stays the same', 'It doubles'],
@@ -153,12 +153,12 @@
       } },
       { figure: channel },
 
-      { heading: 'What does velocity mean in a rock?' },
-      { text: 'In a rock, most of the face is solid grain. The fluid can only use the pores. But engineers still divide by the <strong>whole</strong> face, grains included, because that is the area they can measure. So $U$ is the velocity the fluid would have if the rock were not there. It is often called the Darcy velocity.' },
+      { heading: 'In rock' },
+      { text: 'What does this mean in a rock? When you look at the end of a rock sample, most of what you see is solid grain. The fluid can only go through the small openings. But nobody can measure the area of all those openings, so engineers simply divide by the <strong>whole</strong> area, grains and all. The velocity $U$ you get this way is not the real speed of the fluid. It is the speed it would have if the rock were not in the way. It is often called the Darcy velocity. Inside the pores the fluid must move faster, because it has much less room.' },
       { figure: poresOnly },
       { equation: tex`U_{\text{in the pores}} = \frac{U}{\phi}`, note: 'Only a share $\\phi$ of the face is open, so the real fluid must move faster to carry the same flow. It is the narrow channel again.' },
 
-      { heading: 'Check yourself' },
+      { heading: 'Practice' },
       { check: [
         { question: 'Water flows through a rock face of 0.5 m² at 0.001 m³ per second. What is $U$?', answer: '$U = q/A = 0.001/0.5 = 0.002\\ \\text{m/s}$, or 2 mm per second.' },
         { question: 'The porosity of that rock is 0.25. How fast does the water move inside the pores?', answer: '$U/\\phi = 2/0.25 = 8$ mm per second, four times faster.' },

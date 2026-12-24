@@ -551,7 +551,7 @@ const blocks = {
       });
       choices.append(button);
     });
-    node.append(prose(`<strong>${question}</strong>`), choices, result);
+    node.append(prose(question, 'ask'), choices, result);
     return node;
   },
   check: b => {
@@ -570,7 +570,8 @@ const blocks = {
 function showLesson(lesson) {
   const page = $('lesson');
   page.append(el('h1', '', lesson.title));
-  if (lesson.summary) page.append(prose(lesson.summary, 'lead'));
+  const needs = (lesson.needs || []).map(id => lessons.find(l => l.id === id)).filter(Boolean);
+  if (needs.length) page.append(prose('Maths used here: ' + needs.map(l => `<a href="#${l.id}">${l.title}</a>`).join(', '), 'needs'));
   for (const b of lesson.blocks) {
     const type = Object.keys(blocks).find(k => k in b);
     if (type) page.append(blocks[type](b));
@@ -589,32 +590,56 @@ function showLesson(lesson) {
   page.append(pager);
 }
 
-function showList() {
-  const box = $('lesson-list');
-  if (!lessons.length) {
-    box.append(el('div', 'empty', '<h3>No lessons yet</h3><p>The first lesson will appear here as soon as it is added.</p>'));
-    return;
+// The groups in the order in which they first appear: [name, its lessons].
+const groups = () => [...new Set(lessons.map(l => l.group))].map(name => [name, lessons.filter(l => l.group === name)]);
+function lessonLinks(list) {
+  const rows = el('ul');
+  for (const l of list) {
+    const item = el('li'), a = el('a');
+    a.href = '#' + l.id;
+    a.textContent = l.title;
+    item.append(a);
+    rows.append(item);
   }
-  for (const name of new Set(lessons.map(l => l.group || ''))) {
-    const group = el('div', 'group');
-    if (name) group.append(el('h3', '', name));
-    const rows = el('ul', 'rows');
-    for (const l of lessons.filter(x => (x.group || '') === name)) {
-      const item = el('li');
-      const a = el('a');
-      a.href = '#' + l.id;
-      a.append(el('b', '', l.title), summary(l));
-      item.append(a);
-      rows.append(item);
-    }
-    group.append(rows);
-    box.append(group);
+  return rows;
+}
+
+// The bar at the top: one button for each group, which opens the list of its lessons.
+function closeMenus(except) {
+  for (const button of document.querySelectorAll('.menu button')) {
+    if (button === except) continue;
+    button.setAttribute('aria-expanded', false);
+    button.nextElementSibling.hidden = true;
   }
 }
-function summary(lesson) {
-  const span = el('span');
-  span.append(...prose(lesson.summary || '').childNodes);
-  return span;
+function showMenu() {
+  for (const [name, list] of groups()) {
+    const holder = el('div', 'menu'), button = el('button', '', name), panel = lessonLinks(list);
+    button.type = 'button';
+    button.setAttribute('aria-expanded', false);
+    panel.hidden = true;
+    button.addEventListener('click', () => {
+      closeMenus(button);
+      panel.hidden = !panel.hidden;
+      button.setAttribute('aria-expanded', !panel.hidden);
+    });
+    panel.addEventListener('click', e => { if (e.target.closest('a')) closeMenus(); });
+    holder.append(button, panel);
+    $('menu').append(holder);
+  }
+  document.addEventListener('click', e => { if (!e.target.closest('.menu')) closeMenus(); });
+  document.addEventListener('keydown', e => {
+    const open = e.key === 'Escape' && document.querySelector('.menu button[aria-expanded=true]');
+    if (open) { closeMenus(); open.focus(); }
+  });
+}
+
+function showList() {
+  for (const [name, list] of groups()) {
+    const group = el('div', 'group');
+    group.append(el('h3', '', name), lessonLinks(list));
+    $('lesson-list').append(group);
+  }
 }
 
 // ---------- Navigation ----------
@@ -634,11 +659,12 @@ function route() {
   if (lesson) showLesson(lesson);
 
   document.title = lesson ? lesson.title : 'Where equations come from';
-  const inLessons = lesson || id === 'lessons';
-  document.querySelectorAll('nav a').forEach(a => {
-    if ((a.hash === '#lessons') === !!inLessons) a.setAttribute('aria-current', 'page');
+  closeMenus();
+  for (const a of document.querySelectorAll('#menu a')) {
+    if (lesson && a.hash === '#' + lesson.id) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
-  });
+  }
+  for (const holder of document.querySelectorAll('.menu')) holder.classList.toggle('here', !!holder.querySelector('[aria-current]'));
   if (id === 'lessons') $('lessons').scrollIntoView();
   else scrollTo(0, 0);
 }
@@ -683,6 +709,7 @@ const heroPicture = {
 
 function start() {
   $('hero-figure').append(makeFigure(heroPicture));
+  showMenu();
   showList();
   addEventListener('hashchange', route);
   const redraw = () => liveFigures.forEach(f => f.draw());

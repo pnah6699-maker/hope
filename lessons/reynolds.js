@@ -116,17 +116,17 @@
   addLesson({
     id: 'reynolds',
     group: 'Fluid mechanics',
-    title: 'Smooth flow or messy flow?',
-    summary: 'The Reynolds number tells you which one you will get.',
+    title: 'Reynolds number',
+    needs: ['proportion'],
     blocks: [
-      { heading: 'Two kinds of flow' },
-      { text: 'Open a tap a little and the water falls as a clear, smooth thread. Open it fully and it becomes rough and noisy. Smooth flow is called <strong>laminar</strong> and messy flow is called <strong>turbulent</strong>.' },
-      { text: 'In the 1880s Osborne Reynolds put a thread of dye into water in a glass pipe to see when one turns into the other. Repeat his experiment.' },
+      { heading: 'The idea' },
+      { text: 'Open a tap just a little. The water comes down as a smooth, clear thread that looks almost like glass. Now open it fully. The water becomes white, noisy and wild. It is the same tap and the same water, but the two flows are completely different. The smooth kind is called <strong>laminar</strong>, and the wild kind is called <strong>turbulent</strong>.' },
+      { text: 'About 140 years ago Osborne Reynolds wanted to know when one turns into the other. His experiment was simple: he let a thin thread of coloured dye run along with the water in a glass pipe and watched what happened to it. You can repeat it here. Start slowly, then speed up.' },
       { figure: dye },
-      { text: 'Fast flow breaks up. Now switch to the oil: even at full speed the thread stays straight. So speed is not the whole story.' },
+      { text: 'When the water is fast, the thread breaks up into swirls. But now switch to oil and use full speed again. The thread stays perfectly straight! So speed alone does not decide it. Something in the oil keeps the flow calm.' },
 
-      { heading: 'Build the Reynolds number' },
-      { text: 'Every moving bit of fluid feels two things. Its own motion makes it want to <strong>keep going</strong>. Friction with its neighbours tries to <strong>hold it in line</strong>. We only need to compare the two.' },
+      { heading: 'Equation' },
+      { text: 'That something is friction. Every little piece of moving fluid is pulled in two ways. Because it is moving, it wants to <strong>keep going</strong>, just like a heavy cart that is hard to stop. At the same time, its neighbours rub against it and try to <strong>hold it in line</strong>. The question is only: which of the two is stronger? The Reynolds number is nothing more than this comparison.' },
       { build: {
         figure: tug,
         steps: [
@@ -137,9 +137,9 @@
           { maths: tex`\text{Re small} \Rightarrow \text{laminar}`, why: 'Friction wins. It calms every disturbance down.', set: { inertia: 0.5, friction: 3.6 } },
         ],
       } },
-      { text: 'In a round pipe the change happens at about $\\text{Re} = 2300$. Above about 4000 the flow is usually fully turbulent.' },
+      { text: 'For a round pipe, the change comes at a Reynolds number of about 2300. Below that, friction wins and the flow stays smooth. Above about 4000 it is usually fully turbulent. In between, it can switch back and forth.' },
 
-      { heading: 'What about flow in rock?' },
+      { heading: 'In rock' },
       { guess: {
         question: 'Guess first: water creeps through a rock at 0.01 mm per second, in pores 0.1 mm wide. What is its Reynolds number?',
         options: ['About 0.001', 'About 10', 'About 10 000'],
@@ -147,10 +147,10 @@
         explain: 'Everything is tiny: $\\text{Re} = \\frac{1000 \\times 0.00001 \\times 0.0001}{0.001} = 0.001$. That is millions of times below the limit.',
       } },
       { figure: ladder },
-      { text: 'When Re is much smaller than 1, the fluid’s own motion hardly matters at all. This is called <strong>creeping flow</strong>. If you stop pushing, the fluid stops at once. It is like swimming in honey: no gliding.' },
-      { text: 'This is good news. In creeping flow, twice the push gives exactly twice the flow. That is why <a href="#darcy">Darcy’s law</a> is such a simple straight-line rule. It starts to fail when Re inside the pores rises above roughly 1 to 10, for example close to a fast gas well.' },
+      { text: 'A number this small means that friction is completely in charge. This kind of flow is called <strong>creeping flow</strong>. When you swim in a pool, you keep gliding for a while after you stop moving your arms. In creeping flow there is no gliding at all. The moment you stop pushing, everything stops.' },
+      { text: 'For us this is very good news. In wild flow, twice the push does not give twice the flow, and the maths gets ugly. In creeping flow it does: twice the push, twice the flow. This is the reason why <a href="#darcy">Darcy’s law</a> can be so simple. It only starts to go wrong when the fluid moves unusually fast through the pores, for example right next to a strong gas well.' },
 
-      { heading: 'Check yourself' },
+      { heading: 'Practice' },
       { check: [
         { question: 'Water ($\\rho = 1000$, $\\mu = 0.001$) flows at 0.5 m/s in a pipe 4 cm wide. Is it laminar?', answer: '$\\text{Re} = \\rho U D/\\mu = 1000 \\times 0.5 \\times 0.04/0.001 = 20\\,000$. That is far above 2300, so it is turbulent.' },
         { question: 'You replace the water with oil that is 100 times thicker. What happens to Re?', answer: 'It becomes about 100 times smaller, about 200, so the flow becomes laminar.' },

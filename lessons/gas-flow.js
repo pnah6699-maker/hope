@@ -83,16 +83,16 @@
 
   addLesson({
     id: 'gas-flow',
-    group: 'Flow in porous media',
-    title: 'How does gas flow through rock?',
-    summary: 'Gas swells as it moves, so its equation uses pressure squared.',
+    group: 'Porous media',
+    title: 'Gas flow',
+    needs: ['slope', 'integral'],
     blocks: [
-      { heading: 'Gas does not keep its size' },
-      { text: 'A liquid takes up almost the same space all the way through a rock. Gas is different. The pressure falls along the way, so the gas swells, like a bubble that grows as it rises in a drink.' },
+      { heading: 'The idea' },
+      { text: 'Watch a bubble in a glass of lemonade. It is tiny at the bottom, and as it rises it gets bigger. The gas inside is the same all the time. It grows because the pressure around it gets lower. Gas in a rock does the same. On its way to the well the pressure keeps falling, so the gas keeps swelling.' },
       { figure: packets },
-      { text: 'The same mass crosses every part of the rock each second. Near the outlet that mass is much bigger, so it must hurry. Volume is no longer a safe thing to count, so we count <strong>mass</strong>.' },
+      { text: 'This makes counting tricky. If one litre of gas enters the rock, several litres may come out at the other end, although nothing was added. So litres are not a fair way to count. Kilograms are. The <strong>mass</strong> that goes in is the same as the mass that comes out, and that is what we use. Because the gas takes more and more room, it also has to run faster and faster.' },
 
-      { heading: 'Build the equation' },
+      { heading: 'Equation' },
       { steps: [
         { maths: tex`\rho = \frac{\rho_b}{P_b}\,P`, why: 'For a simple gas at a steady temperature, twice the pressure means twice the density. $P_b$ and $\\rho_b$ are the pressure and density at the outlet, where we measure the gas.' },
         { maths: tex`U = -\frac{k}{\mu}\,\frac{dP}{dx}`, why: '<a href="#darcy">Darcy’s law</a> still works at every single point.' },
@@ -102,18 +102,18 @@
         { maths: tex`q_b = \frac{k A\,(P_1^2 - P_2^2)}{2\,\mu L\, P_b}`, why: 'Add it up along the rock. $q_b$ is the flow rate measured at the outlet pressure $P_b$.' },
       ] },
       { figure: lines },
-      { text: 'Look at the gas curve. It is flat at first and steep at the end, because the gas is thin and fast there and needs a stronger push.' },
+      { text: 'Compare the two curves on the left. The liquid loses its pressure evenly, a straight line from start to end. The gas loses only a little in the beginning and most of it at the end. Near the outlet the gas is thin and fast, and pushing something faster takes more pressure.' },
 
-      { heading: 'How is it different from a liquid?' },
+      { heading: 'Gas and liquid' },
       { guess: {
         question: 'Guess first: the outlet is at 1 bar. You raise the inlet from 3 bar to 5 bar. How much more gas flows, measured at the outlet?',
         options: ['2 times more', '3 times more', '4 times more'],
         right: 1,
         explain: 'Use the squares: $5^2 - 1^2 = 24$ and $3^2 - 1^2 = 8$. So you get $24/8 = 3$ times more. A liquid would give only $(5-1)/(3-1) = 2$ times more.',
       } },
-      { text: 'Two warnings. At high pressure a real gas does not follow the simple rule for density, so engineers add a correction. And very close to a gas well the flow can be so fast that Darcy’s law itself needs an extra term.' },
+      { text: 'Two honest warnings. First, at high pressure a real gas does not follow the simple rule “twice the pressure, twice the density” exactly, so engineers add a correction. Second, right next to a gas well the gas can move so fast that Darcy’s law itself needs an extra term.' },
 
-      { heading: 'Check yourself' },
+      { heading: 'Practice' },
       { check: [
         { question: 'Why do we count mass instead of volume for gas?', answer: 'The volume changes with pressure on the way through the rock. The mass that enters is the mass that leaves.' },
         { question: 'Where in the rock does the gas move fastest?', answer: 'At the outlet. The pressure is lowest there, so the gas has swollen the most.' },

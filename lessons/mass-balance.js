@@ -119,17 +119,17 @@
 
   addLesson({
     id: 'mass-balance',
-    group: 'Flow in porous media',
-    title: 'Where does the fluid go?',
-    summary: 'Whatever flows in and does not flow out must still be inside.',
+    group: 'Porous media',
+    title: 'Mass balance',
+    needs: ['slope', 'partial'],
     blocks: [
-      { heading: 'Count what goes in and out' },
-      { text: 'Mass does not appear or disappear. If 6 kg of water enters a tank each second and 3 kg leaves, the tank must gain 3 kg each second. There is nowhere else for it to go.' },
+      { heading: 'The idea' },
+      { text: 'Think of your bank account. If 600 comes in and 300 goes out, you have 300 more than before. Money does not appear from nowhere, and it does not vanish. Mass works in the same way. If 6 kg of water runs into a tank every second and 3 kg runs out, the tank gains 3 kg every second. There is simply no other place for it to go.' },
       { figure: tank },
       { equation: tex`\text{in} - \text{out} = \text{change inside}`, note: 'This is the whole idea. The rest of the lesson writes the same sentence for a piece of rock.' },
 
-      { heading: 'Build it for a slice of rock' },
-      { text: 'Fluid flows along $x$ through a long piece of rock. We pick a thin slice between $x$ and $x + dx$ and count kilograms. From the <a href="#flow-rate">flow rate lesson</a>, the mass that passes each second is $\\rho q$.' },
+      { heading: 'Equation' },
+      { text: 'Now we do the same with rock. Imagine fluid moving through a long piece of rock from left to right. We choose one thin slice of it and stand there like a doorkeeper, counting every kilogram that enters and every kilogram that leaves. The slice begins at $x$ and has the thickness $dx$. From the lesson on <a href="#flow-rate">flow rate</a> we know that the mass passing each second is $\\rho q$.' },
       { build: {
         figure: slice,
         steps: [
@@ -142,8 +142,8 @@
         ],
       } },
 
-      { heading: 'Read it in plain words' },
-      { text: 'The left side asks: does the flow get stronger as you move along the rock? If it does, each slice sends out more than it receives. The extra mass has to come from the slice itself, so its density falls. That is the minus sign.' },
+      { heading: 'What it says' },
+      { text: 'The last line looks difficult, but read it slowly. The left side asks one question: does the flow get stronger as I move along the rock? Suppose it does. Then every slice sends out more than it gets. Where does the extra come from? It can only come from the slice itself, so the fluid inside gets thinner, and its density goes down. “Flow goes up, density goes down” is all that the minus sign is telling you. Move the slice along the curve and check it.' },
       { figure: along },
       { guess: {
         question: 'Guess first: the same mass flow passes every point of the rock. What happens to the density at each point over time?',
@@ -152,7 +152,7 @@
         explain: 'The curve is flat, so its slope is zero. Then $\\partial\\rho/\\partial t$ is zero too. This is called <strong>steady state</strong>: fluid keeps moving, but nothing changes with time.',
       } },
 
-      { heading: 'Check yourself' },
+      { heading: 'Practice' },
       { check: [
         { question: 'A slice of rock receives 5 kg/s and sends out 7 kg/s. What happens inside?', answer: 'It loses 2 kg every second, so the fluid inside becomes less dense.' },
         { question: 'Why does the porosity $\\phi$ appear in the equation?', answer: 'Fluid can only be stored in the pores. The rest of the slice is solid grain.' },

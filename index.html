@@ -11,13 +11,13 @@
 <meta name="theme-color" content="#f7c600">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="band top">
   <a class="name" href="#home">Where equations come from</a>
-  <nav aria-label="Main"><a href="#home">Home</a><a href="#lessons">Lessons</a></nav>
+  <nav id="menu" aria-label="Lessons"></nav>
 </header>
 
 <main id="main" tabindex="-1">
@@ -25,24 +25,24 @@
     <section class="band hero">
       <div>
         <h1>See where the equation comes from</h1>
-        <p>Start with what is physically happening, follow the maths one step at a time, then move the numbers yourself and watch the picture respond.</p>
-        <a class="button" href="#lessons">Go to lessons</a>
+        <p>Every equation started as a simple idea. Here you see the idea first, then build the equation step by step, and then play with it.</p>
+        <a class="button" href="#pressure">Start with Pressure</a>
       </div>
       <div id="hero-figure"></div>
-    </section>
-
-    <section class="band how">
-      <h2>Every lesson has three parts</h2>
-      <div class="three">
-        <div><h3>The idea</h3><p>What is happening physically, in plain words, before any symbols appear.</p></div>
-        <div><h3>The derivation</h3><p>Each line of maths with the reason for it written alongside, so no step is skipped.</p></div>
-        <div><h3>The moving picture</h3><p>An animation driven by the same equation, with controls to test your understanding.</p></div>
-      </div>
     </section>
 
     <section class="band" id="lessons">
       <h2>Lessons</h2>
       <div id="lesson-list"></div>
+    </section>
+
+    <section class="band how">
+      <h2>Inside each lesson</h2>
+      <div class="three">
+        <div><h3>The idea</h3><p>What is really happening, told in everyday words, before any symbols appear.</p></div>
+        <div><h3>The equation</h3><p>Built one small step at a time, with the reason for every step written next to it.</p></div>
+        <div><h3>The picture</h3><p>It moves by the same equation. Change the numbers yourself and see what happens.</p></div>
+      </div>
     </section>
   </div>
 
@@ -52,28 +52,36 @@
 <footer class="band"><p>Where equations come from</p><a href="#home">Back to home</a></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 <!-- Lessons: add one line per lesson file here, in the order they should appear. -->
-<script src="lessons/pressure.js?v=3"></script>
-<script src="lessons/density.js?v=3"></script>
-<script src="lessons/depth.js?v=3"></script>
-<script src="lessons/buoyancy.js?v=3"></script>
-<script src="lessons/viscosity.js?v=3"></script>
-<script src="lessons/reynolds.js?v=3"></script>
-<script src="lessons/pipe-flow.js?v=3"></script>
-<script src="lessons/energy.js?v=3"></script>
-<script src="lessons/surface-tension.js?v=3"></script>
-<script src="lessons/porosity.js?v=3"></script>
-<script src="lessons/flow-rate.js?v=3"></script>
-<script src="lessons/darcy.js?v=3"></script>
-<script src="lessons/rock-tubes.js?v=3"></script>
-<script src="lessons/mass-balance.js?v=3"></script>
-<script src="lessons/compressibility.js?v=3"></script>
-<script src="lessons/diffusivity.js?v=3"></script>
-<script src="lessons/well.js?v=3"></script>
-<script src="lessons/gas-flow.js?v=3"></script>
-<script src="lessons/navier-stokes.js?v=3"></script>
-<script src="lessons/many-wells.js?v=3"></script>
+<script src="lessons/proportion.js?v=4"></script>
+<script src="lessons/slope.js?v=4"></script>
+<script src="lessons/partial.js?v=4"></script>
+<script src="lessons/integral.js?v=4"></script>
+<script src="lessons/logarithm.js?v=4"></script>
+<script src="lessons/curvature.js?v=4"></script>
+<script src="lessons/gradient.js?v=4"></script>
+<script src="lessons/diff-equation.js?v=4"></script>
+<script src="lessons/pressure.js?v=4"></script>
+<script src="lessons/density.js?v=4"></script>
+<script src="lessons/depth.js?v=4"></script>
+<script src="lessons/buoyancy.js?v=4"></script>
+<script src="lessons/viscosity.js?v=4"></script>
+<script src="lessons/reynolds.js?v=4"></script>
+<script src="lessons/pipe-flow.js?v=4"></script>
+<script src="lessons/energy.js?v=4"></script>
+<script src="lessons/surface-tension.js?v=4"></script>
+<script src="lessons/porosity.js?v=4"></script>
+<script src="lessons/flow-rate.js?v=4"></script>
+<script src="lessons/darcy.js?v=4"></script>
+<script src="lessons/rock-tubes.js?v=4"></script>
+<script src="lessons/mass-balance.js?v=4"></script>
+<script src="lessons/compressibility.js?v=4"></script>
+<script src="lessons/diffusivity.js?v=4"></script>
+<script src="lessons/well.js?v=4"></script>
+<script src="lessons/gas-flow.js?v=4"></script>
+<script src="lessons/navier-stokes.js?v=4"></script>
+<script src="lessons/many-wells.js?v=4"></script>
 <!-- End of lessons -->
 <script>start()</script>
 </body>

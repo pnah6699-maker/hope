@@ -114,12 +114,12 @@
 
   addLesson({
     id: 'rock-tubes',
-    group: 'Flow in porous media',
-    title: 'Where does permeability come from?',
-    summary: 'A rock is a bundle of very thin pipes. That is enough to explain Darcy’s law.',
+    group: 'Porous media',
+    title: 'Permeability',
+    needs: ['proportion'],
     blocks: [
-      { heading: 'Darcy measured it. Can we explain it?' },
-      { text: '<a href="#darcy">Darcy’s law</a> came from an experiment, and $k$ was just “the number that is left over”. But you now know exactly how fluid flows in one thin pipe. So let us build a rock out of pipes and see what comes out.' },
+      { heading: 'The idea' },
+      { text: 'In <a href="#darcy">Darcy’s law</a> the permeability $k$ simply appeared. Darcy measured it, and it was the number that made his equation fit. But why is it large in one rock and tiny in another? We can find out, because we already know exactly how fluid moves through one thin <a href="#pipe-flow">pipe</a>. So let us build a pretend rock out of thin pipes and see what we get.' },
       { build: {
         figure: model,
         steps: [
@@ -130,9 +130,9 @@
           { maths: tex`k = \frac{\phi\, r^2}{8}`, why: 'Compare it with Darcy’s law, $q = kA\\Delta P/(\\mu L)$. They are the same equation, and here is $k$. It depends only on the rock: how much space there is, and how wide the pores are.', set: { many: 1, open: 1 } },
         ],
       } },
-      { text: 'So Darcy’s law is not magic. It is friction in thousands of tiny pipes, added together. It also shows why $k$ is measured in m²: it is a radius squared.' },
+      { text: 'Look at what happened. We started with ordinary friction in ordinary pipes, and Darcy’s law came out by itself. There is no mystery in it. It is just the rubbing in thousands of tiny pipes, all added together. It also explains the strange unit. $k$ is measured in square metres because it is a radius multiplied by itself.' },
 
-      { heading: 'Porosity is not enough' },
+      { heading: 'Same porosity, different rock' },
       { guess: {
         question: 'Guess first: two rocks have the same porosity, but the pores in one are 10 times narrower. How much smaller is its permeability?',
         options: ['The same', '10 times', '100 times'],
@@ -140,24 +140,24 @@
         explain: '$k$ grows with $r^2$, and $10^2 = 100$.',
       } },
       { figure: cut },
-      { text: 'This is why clay can be full of space and still let almost nothing through. Its pores are far too small.' },
+      { text: 'This is something people often get wrong, so let us say it clearly: a rock with a lot of empty space is not always a good rock. Clay can be half empty and still let almost nothing through, because each of its pores is unbelievably small. <strong>Porosity tells you how much fluid is inside. Permeability tells you whether you can get it out.</strong>' },
 
-      { heading: 'Real pores are not straight' },
-      { text: 'In a real rock the path winds around the grains. A longer path hurts twice: the push is spread over more length, and the fluid has further to travel.' },
+      { heading: 'Winding paths' },
+      { text: 'Our pretend rock had straight pipes. In a real rock the fluid has to walk around every grain, a bit like finding your way through a crowded market. This longer way slows it down twice. First, the same push has to be spread over a longer path. Second, the fluid simply has further to go.' },
       { figure: winding },
       { equation: tex`k = \frac{\phi\, r^2}{8\, T^2}`, note: '$T$ is the length of the real path divided by the length of the rock. It is often called tortuosity, but books define that word in slightly different ways.' },
 
       { heading: 'From tubes to grains' },
-      { text: 'We can see the size of grains more easily than the size of pores. So let us swap one for the other. For a pipe that is not round, engineers use the <strong>hydraulic diameter</strong>: four times the open space divided by the wall it touches.' },
+      { text: 'There is still a practical problem: how do you measure the size of a pore? It is not easy. But you can take some sand, put it through sieves, and measure the size of the <strong>grains</strong>. So it would help to have an equation that uses grains and not pores. For a channel that is not round, there is a handy way to say how wide it is: compare the space inside with the wall around it. Lots of space and little wall means the fluid can run easily.' },
       { steps: [
         { maths: tex`D_h = \frac{4 \times \text{pore volume}}{\text{surface of the grains}}`, why: 'The same idea works for the space between grains: lots of space and little wall means easy flow.' },
         { maths: tex`\frac{\text{surface}}{\text{volume of grain}} = \frac{\pi d^2}{\pi d^3/6} = \frac{6}{d}`, why: 'For round grains of diameter $d$. Small grains have much more surface for the same amount of rock.' },
         { maths: tex`D_h = \frac{4\,\phi}{(1-\phi)\,6/d} = \frac{2\,\phi\, d}{3\,(1-\phi)}`, why: 'In 1 m³ of rock there is $\\phi$ of pore space and $(1-\\phi)$ of grain.' },
         { maths: tex`k \approx \frac{\phi^3\, d^2}{180\,(1-\phi)^2}`, why: 'Put this width into the tube model. The number 180 comes from experiments, because it also covers the winding paths. This is the Kozeny–Carman equation.' },
       ] },
-      { text: 'It is a good estimate for clean sand with grains of one size. Real rock with cement and clay is usually less permeable.' },
+      { text: 'This gives a good first guess for clean sand with grains of about the same size. Real rock often has clay and natural cement in its pores, so it is usually less permeable than this equation says.' },
 
-      { heading: 'Check yourself' },
+      { heading: 'Practice' },
       { check: [
         { question: 'A rock has a porosity of 0.2 and straight tubes with a radius of 2 µm. What is its permeability?', answer: '$k = \\phi r^2/8 = 0.2 \\times (2\\times10^{-6})^2/8 = 10^{-13}\\ \\text{m}^2$, which is about 100 mD.' },
         { question: 'You use a thicker oil in the same rock. Does $k$ change?', answer: 'No. $k$ belongs to the rock. The thickness of the fluid is already in $\\mu$.' },

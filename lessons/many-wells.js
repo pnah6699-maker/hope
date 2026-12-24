@@ -123,12 +123,12 @@
 
   addLesson({
     id: 'many-wells',
-    group: 'Going deeper',
-    title: 'What happens with many wells?',
-    summary: 'Solve one well, then simply add the answers.',
+    group: 'Advanced',
+    title: 'Many wells',
+    needs: ['partial', 'curvature', 'gradient', 'logarithm'],
     blocks: [
-      { heading: 'Rock is not a line' },
-      { text: 'Our <a href="#mass-balance">mass balance</a> looked at flow in one direction. In a real reservoir, fluid can enter and leave through every side. The idea stays the same: count what goes in and what comes out.' },
+      { heading: 'The idea' },
+      { text: 'In <a href="#mass-balance">mass balance</a> we stood at a slice of rock and counted what came in on the left and went out on the right. In a real reservoir, fluid can also come from the front, the back, above and below. That sounds more complicated, but the idea is the same as before. We just have to watch six doors, not two.' },
       { build: {
         figure: six,
         steps: [
@@ -138,25 +138,25 @@
           { maths: tex`\frac{\partial^2 P}{\partial x^2} + \frac{\partial^2 P}{\partial y^2} + \frac{\partial^2 P}{\partial z^2} = 0`, why: 'Put in <a href="#darcy">Darcy’s law</a> for each velocity. If the rock is the same everywhere, $k$ and $\\mu$ cancel. This is the <strong>Laplace equation</strong>.', set: { x: 1, y: 1, z: 1 } },
         ],
       } },
-      { text: 'In words: the bends of the pressure surface in all directions must cancel. If it bends up along one direction, it bends down along another, like a saddle. It is the steady version of the <a href="#diffusivity">diffusivity equation</a>.' },
+      { text: 'What does this last line want to tell us? Picture the pressure as a landscape. If it bends upwards from left to right, it must bend downwards from front to back, by the same amount. The seat of a saddle has this shape. The equation is the calm version of the <a href="#diffusivity">diffusivity equation</a>, for the time when nothing changes any more.' },
 
-      { heading: 'A wonderful shortcut' },
-      { text: 'This equation has no squares and no products of $P$. Such an equation is called linear, and it has a great gift: <strong>if two answers are right, their sum is right too</strong>. So we can solve one well, solve another well, and add them. This is called superposition.' },
+      { heading: 'Adding wells together' },
+      { text: 'Now comes one of the nicest tricks in the whole subject. In this equation the pressure is never squared and never multiplied by itself. Because of that, answers can be added. If you know the pressure around one well, and you know the pressure around another well, then the pressure with both wells is simply the two effects added together. You solve an easy problem twice, and get the answer to a hard one for free. This is called <strong>superposition</strong>.' },
       { equation: tex`\begin{aligned} P = P_0 &+ \frac{q_1\mu}{2\pi k h}\ln r_1 \\ &+ \frac{q_2\mu}{2\pi k h}\ln r_2 + \dots \end{aligned}`, note: 'Each well adds its own logarithm from the <a href="#well">well lesson</a>. $r_1$ is the distance to well 1, and so on. $q$ is positive for a well that takes fluid out and negative for a well that pushes fluid in. $P_0$ is a constant.' },
       { figure: map },
-      { text: 'Look at the paths. The fluid always runs straight down the slope of the pressure, so its path crosses the lines of equal pressure at a right angle.' },
+      { text: 'Look at the paths of the fluid. At every place it runs down the steepest way, just as rain runs down a hillside. That is why its path always crosses the lines of equal pressure at a right angle. Here is the same map again, this time as a real landscape.' },
       { figure: sheet },
 
-      { heading: 'A wall that is not there' },
+      { heading: 'Faults' },
       { guess: {
         question: 'Guess first: choose “Two producers”. How much fluid crosses the line exactly in the middle?',
         options: ['None', 'Half of it', 'All of it'],
         right: 0,
         explain: 'Both wells pull equally hard from both sides, so the fluid there cannot choose. It slides along the line, but it never crosses it.',
       } },
-      { text: 'Now turn this around. A sealed fault is a wall that no fluid can cross. To find the pressure near one, forget the wall and add an imaginary twin well on the other side. The line in the middle then behaves exactly like the wall. Engineers call it an <strong>image well</strong>.' },
+      { text: 'We can use this in a clever way. Sometimes the rock is broken and there is a wall, called a sealed fault, that no fluid can cross. How do you calculate the pressure near such a wall? You forget the wall and imagine a second, equal well on the other side, like your reflection in a mirror. Between the two wells there is a line that no fluid crosses, and it behaves exactly like the wall. Engineers call this imaginary partner an <strong>image well</strong>.' },
 
-      { heading: 'Check yourself' },
+      { heading: 'Practice' },
       { check: [
         { question: 'Two wells lower the pressure at one place by 3 bar and 5 bar when each works alone. What is the drop when both work?', answer: 'They simply add up: $3 + 5 = 8$ bar.' },
         { question: 'Why does oil sometimes stay behind in the corners when water is pushed from one well to another?', answer: 'Most of the fluid takes the short, fast paths between the wells. Far from that line the pressure is almost flat, so the fluid there hardly moves.' },

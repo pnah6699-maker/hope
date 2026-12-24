@@ -193,18 +193,18 @@
 
   addLesson({
     id: 'diffusivity',
-    group: 'Flow in porous media',
-    title: 'How does pressure travel through rock?',
-    summary: 'Darcy’s law, the mass balance and compressibility join into one equation for pressure.',
+    group: 'Porous media',
+    title: 'Diffusivity equation',
+    needs: ['partial', 'curvature', 'diff-equation'],
     blocks: [
-      { heading: 'A reservoir is not a swimming pool' },
-      { text: 'Pull the plug in a swimming pool and the level drops everywhere at once. In rock it is different. The pores are so narrow that places far from the well do not notice for days, or even years.' },
-      { text: 'Ten tubes joined by thin pipes behave the same way. Open the well, watch the first tubes fall, then close it again.' },
+      { heading: 'The idea' },
+      { text: 'Pull the plug out of a bathtub and the water level goes down everywhere at the same time. Now imagine that the bathtub is filled with fine sand. Near the plug the water disappears quickly, but at the other end nothing happens for a long time. A reservoir is like the tub with sand. A place that is far from the well may not notice for days, months or even years that the well has been opened.' },
+      { text: 'You can see this with ten tubes that are joined by very thin pipes. Each tube stands for one part of the reservoir, and the water level shows the pressure there. Open the well and watch which tubes react first. Then close it and see what happens.' },
       { figure: tubes },
-      { text: 'At first only the tubes near the well change. This is called <strong>transient</strong> flow. Once the far end starts to fall too, all the levels sink together. That is called <strong>semi-steady state</strong>.' },
+      { text: 'In the beginning, only the tubes near the well go down. The others do not know yet that anything has happened. Engineers call this time <strong>transient</strong>, which means “still changing”. Later the news reaches the last tube, and from then on all the levels go down together. This is called <strong>semi-steady state</strong>.' },
 
-      { heading: 'Join the three ideas' },
-      { text: 'You have already built everything we need. Each lesson connects two things, and together they make a circle: pressure moves fluid, moving fluid changes density, and density changes pressure.' },
+      { heading: 'Equation' },
+      { text: 'Now comes the best part: you already know everything you need for the equation. You have learned three things, and they fit together like a circle. A difference in pressure makes fluid move. Moving fluid changes the density. And a change in density is a change in pressure. We only have to put the three into each other.' },
       { build: {
         figure: joining,
         steps: [
@@ -216,12 +216,12 @@
         ],
       } },
 
-      { heading: 'What does it say?' },
-      { text: 'The left side, $\\partial^2 P/\\partial x^2$, looks frightening but it only measures how much the pressure line <strong>bends</strong>. The right side is how fast the pressure changes with time. So the equation says: <strong>where the line bends, the pressure changes. Where it is straight, it does not.</strong>' },
+      { heading: 'What it says' },
+      { text: 'Do not let the symbols scare you. The left side, $\\partial^2 P/\\partial x^2$, only asks: is the pressure line <strong>bent</strong> here, and how much? (The lesson on the <a href="#curvature">second derivative</a> explains it slowly.) The right side asks: how fast is the pressure changing? So the whole equation says: <strong>where the line is bent, the pressure is changing. Where the line is straight, it stays as it is.</strong>' },
       { figure: bending },
-      { text: 'A dip fills up, because fluid runs into it from both sides. A bump sinks, because fluid runs away on both sides. On a straight slope, the same amount arrives and leaves at every point. That is steady state, and there Darcy’s law is enough on its own.' },
+      { text: 'Look at a dip in the pressure. Fluid runs into it from both sides, so it fills up. At the top of a bump, fluid runs away to both sides, so it sinks. On a straight slope something more interesting happens: fluid is moving, but every place receives exactly as much as it gives away. Nothing changes there. This is steady state, and then <a href="#darcy">Darcy’s law</a> is all you need.' },
 
-      { heading: 'How fast does it spread?' },
+      { heading: 'How fast it spreads' },
       { equation: tex`\eta = \frac{k}{\phi\mu c}`, note: 'This group of numbers is the diffusivity. A large value means that pressure changes travel quickly.' },
       { guess: {
         question: 'Guess first: which rock carries a pressure change fastest?',
@@ -229,11 +229,11 @@
         right: 0,
         explain: 'A larger $k$ makes $\\eta$ larger. More porosity means more fluid must move first, and a thick fluid moves slowly. Both make $\\eta$ smaller.',
       } },
-      { text: 'Around a real well the fluid comes from every side. The same three ideas work there too, using rings of rock instead of flat slices. Here is what the pressure looks like.' },
+      { text: 'Around a real well, fluid arrives from every side and not only from left and right. The idea stays the same, but we use rings of rock around the well and no longer flat slices. The picture shows how the pressure sinks like a funnel, and how the funnel slowly grows.' },
       { figure: funnel },
-      { text: 'A useful rule of thumb is that after a time $t$ the change has reached about $\\sqrt{4\\eta t}$. Because of the square root, going twice as far takes four times as long.' },
+      { text: 'There is a handy rule for how far the change has travelled: after a time $t$, it has reached about $\\sqrt{4\\eta t}$. The square root has a big effect. To get twice as far, you have to wait four times as long. To get ten times as far, a hundred times as long. That is why the far edge of a reservoir can stay asleep for so long.' },
 
-      { heading: 'Check yourself' },
+      { heading: 'Practice' },
       { check: [
         { question: 'Which three ideas do you need to build the diffusivity equation?', answer: 'Darcy’s law, the mass balance, and compressibility.' },
         { question: 'The pressure along a rock is a perfectly straight slope. Is fluid flowing? Does the pressure change with time?', answer: 'Fluid is flowing, because there is a slope. The pressure does not change, because the line does not bend.' },
