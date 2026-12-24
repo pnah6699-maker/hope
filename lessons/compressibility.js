@@ -22,15 +22,15 @@
       // The spout from the tank to the jar.
       s.line([cx + r, 0, r - 0.12], [jx, 0, r - 0.12], c.ink, 6);
       if (out > 0.05) s.line([jx, 0, r - 0.12], [jx, 0, -r + level], fluid.colour, 3);
-      if (level > 0.01) s.tube(jx, 0, -r, -r + level, 0.42, fluid.colour, {});
-      s.tube(jx, 0, -r, -r + jar, 0.42, null, { edge: c.ink, width: 2 });
+      s.tube(jx, 0, -r, -r + jar, 0.42, { level: -r + level, fill: fluid.colour, edge: c.ink, width: 2 });
+      s.keep([cx, 0, r + 0.85]);
       // Arrows pressing on the tank: longer for a higher pressure.
       const long = 0.75 * (v.pressure / 300);
       for (const [x, y] of [[-0.4, -0.4], [0.4, -0.4], [-0.4, 0.4], [0.4, 0.4]]) s.arrow([cx + x, y, r + 0.06 + long], [cx + x, y, r + 0.06], c.accent, 4);
       ctx.font = ctx.font.replace('16px', w < 500 ? '14px' : '18px');
-      s.text('1000 litres', [cx, -r, 0], c.ink);
+      s.text('1000 litres', [cx, 0, 0], c.ink);
       const litres = 1000 * target.c * (300 - target.pressure);
-      s.text(`${litres.toFixed(1)} L`, [jx, 0, -r], c.ink, 0, 26);
+      if (Math.sin(view.yaw) < 0.8) s.text(`${litres.toFixed(1)} L`, [jx, 0, -r], c.ink, 0, 26);
       s.render(c.bg);
       return litres ? `Pressure down by ${300 - target.pressure} bar: ${litres.toFixed(1)} litres of ${fluid.name} are pushed out` : 'At 300 bar the fluid just fits. Lower the pressure.';
     },

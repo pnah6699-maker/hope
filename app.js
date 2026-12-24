@@ -189,17 +189,25 @@ function arrow(ctx, x1, y1, x2, y2, colour, width) {
 }
 
 // Drawing helper for 3-D pictures: x to the right, y away from the reader, z up.
-// Everything is collected first; render() paints it from back to front.
+// Everything is collected first; render() then paints it from back to front. To get that order right from
+// every angle, each flat face cuts the scene in two: what lies behind it is painted first, then the face,
+// then what lies in front of it. Lines and faces that cross another face are split there.
 const rockColour = '#cdb98f', oilColour = '#3f9b60';
 let ballShade = null;
 function space(ctx, view, cx, cy, scale) {
   const cosY = Math.cos(view.yaw), sinY = Math.sin(view.yaw), cosP = Math.cos(view.pitch), sinP = Math.sin(view.pitch);
-  const items = [], labels = [];
+  const far = 2200 / scale; // distance from the eye to the middle of the scene
+  const eye = [-far * sinY * cosP, -far * cosY * cosP, far * sinP];
+  const items = [], labels = [], extent = [];
   const at = ([x, y, z]) => {
     const across = x * cosY - y * sinY, back = x * sinY + y * cosY;
-    const deep = back * cosP - z * sinP, near = 1 / (1 + (deep * scale) / 2200);
-    return { x: cx + across * scale * near, y: cy - (z * cosP + back * sinP) * scale * near, deep, near };
+    const near = 1 / (1 + (back * cosP - z * sinP) / far);
+    return { x: cx + across * scale * near, y: cy - (z * cosP + back * sinP) * scale * near, near };
   };
+  const mix = (a, b, f) => a.map((n, i) => n + (b[i] - n) * f);
+  const middle = points => points[0].map((_, i) => points.reduce((sum, p) => sum + p[i], 0) / points.length);
+  const away = p => Math.hypot(p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]);
+
   if (!ballShade) {
     ballShade = el('canvas');
     ballShade.width = ballShade.height = 64;
@@ -216,31 +224,133 @@ function space(ctx, view, cx, cy, scale) {
     points.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
     if (close) ctx.closePath();
   };
+  // The outline of a solid shape on the screen (convex hull of its corners).
+  const hull = corners => {
+    const points = corners.map(at).sort((a, b) => a.x - b.x || a.y - b.y);
+    const half = list => {
+      const out = [];
+      for (const p of list) {
+        while (out.length > 1) {
+          const [a, b] = out.slice(-2);
+          if ((b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x) > 0) break;
+          out.pop();
+        }
+        out.push(p);
+      }
+      return out.slice(0, -1);
+    };
+    return [...half(points), ...half(points.slice().reverse())];
+  };
+
+  // Three kinds of item: face (points), line (a, b) and spot (p).
+  const paintFace = (points, open, fill, { alpha = 1, edge, width = 1.5, shade = 0, mark }) => {
+    const q = points.map(at);
+    ctx.beginPath();
+    trace(q, true);
+    ctx.globalAlpha = alpha;
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (fill && shade) { ctx.fillStyle = `rgba(0,0,0,${shade})`; ctx.fill(); }
+    ctx.globalAlpha = 1;
+    ctx.lineCap = 'round';
+    if (edge) {
+      ctx.strokeStyle = edge;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      q.forEach((p, i) => { if (!open[i]) trace([p, q[(i + 1) % q.length]]); });
+      ctx.stroke();
+    }
+    if (mark) {
+      ctx.strokeStyle = mark.colour;
+      ctx.lineWidth = mark.width;
+      ctx.beginPath(); trace(mark.points.map(at)); ctx.stroke();
+    }
+    ctx.lineCap = 'butt';
+  };
+  const addFace = (points, open, fill, options) => {
+    const [a, b, c] = points, u = b.map((n, i) => n - a[i]), v = c.map((n, i) => n - a[i]);
+    const normal = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    const size = Math.hypot(...normal);
+    if (size < 1e-12) return null;
+    const n = normal.map(k => k / size), d = n[0] * a[0] + n[1] * a[1] + n[2] * a[2];
+    const face = { points, open, fill, options, side: p => n[0] * p[0] + n[1] * p[1] + n[2] * p[2] - d };
+    face.paint = () => paintFace(points, open, fill, options);
+    return face;
+  };
+  const addLine = (a, b, paint) => ({ a, b, key: away(mix(a, b, 0.5)), cut: paint, paint: () => paint(a, b) });
+
+  const tiny = 1e-6 * far;
+  const sign = n => (n > tiny ? 1 : n < -tiny ? -1 : 0);
+  const crosses = (face, points) => {
+    const signs = points.map(p => sign(face.side(p)));
+    return signs.includes(1) && signs.includes(-1);
+  };
+  // Puts one item behind (-1), on (0) or in front (1) of a face; splits it if it crosses.
+  const sort = (item, face, put) => {
+    if (item.p) return put(sign(face.side(item.p)) || sign(face.side(eye)), item);
+    if (item.points) {
+      const { points, open } = item;
+      if (!crosses(face, points)) return put(points.map(p => sign(face.side(p))).find(k => k) || 0, item);
+      for (const keep of [1, -1]) {
+        const part = [], gaps = [];
+        points.forEach((p, i) => {
+          const q = points[(i + 1) % points.length], a = face.side(p) * keep, b = face.side(q) * keep;
+          if (a >= 0) { part.push(p); gaps.push(open[i]); }
+          if ((a > 0 && b < 0) || (a < 0 && b > 0)) { part.push(mix(p, q, a / (a - b))); gaps.push(a > 0 ? true : open[i]); }
+        });
+        const piece = part.length > 2 && addFace(part, gaps, item.fill, item.options);
+        if (piece) put(keep, piece);
+      }
+      return;
+    }
+    const a = face.side(item.a), b = face.side(item.b);
+    if (!crosses(face, [item.a, item.b])) return put(sign(a) || sign(b), item);
+    const m = mix(item.a, item.b, a / (a - b));
+    put(sign(a), addLine(item.a, m, item.cut));
+    put(sign(b), addLine(m, item.b, item.cut));
+  };
+  const paint = list => {
+    const faces = list.filter(i => i.points);
+    if (!faces.length) return list.sort((a, b) => b.key - a.key).forEach(i => i.paint());
+    let best, fewest = Infinity;
+    for (const face of faces) {
+      const cuts = faces.filter(other => other !== face && crosses(face, other.points)).length;
+      if (cuts < fewest) { best = face; fewest = cuts; }
+      if (!cuts) break;
+    }
+    const sides = { '-1': [], 0: [], 1: [] };
+    for (const item of list) item === best ? sides[0].push(item) : sort(item, best, (k, piece) => sides[k].push(piece));
+    const front = best.side(eye) > 0 ? 1 : -1;
+    paint(sides[-front]);
+    sides[0].forEach(i => i.paint());
+    paint(sides[front]);
+  };
+
   const s = {
     at,
-    ball(p, radius, colour, alpha = 1) {
-      const q = at(p), r = radius * scale * q.near;
-      items.push([q.deep, () => {
+    // Which way the sides nearest to the reader face: -1 or 1 along x and along y. Good places for labels.
+    front: { x: sinY > 0 ? -1 : 1, y: cosY > 0 ? -1 : 1 },
+    // Corners that must stay inside the picture, besides faces and tubes.
+    keep(...points) { extent.push(...points); },
+    // inside: corners of a solid shape; nothing of the ball is drawn outside it, as if the shape were cut out.
+    ball(p, radius, colour, alpha = 1, inside) {
+      items.push({ p, key: Math.sqrt(Math.max(0, away(p) ** 2 - radius ** 2)), paint() {
+        const q = at(p), r = radius * scale * q.near;
+        ctx.save();
+        if (inside) { ctx.beginPath(); trace(hull(inside), true); ctx.clip(); }
         ctx.globalAlpha = alpha;
         ctx.fillStyle = colour;
         ctx.beginPath();
         ctx.arc(q.x, q.y, r, 0, 2 * Math.PI);
         ctx.fill();
         ctx.drawImage(ballShade, q.x - r, q.y - r, 2 * r, 2 * r);
-      }]);
+        ctx.restore();
+      } });
     },
-    // options: alpha, edge (line colour), width, shade (0 to 1, darker)
-    face(points, fill, { alpha = 1, edge, width = 1.5, shade = 0 } = {}) {
-      const q = points.map(at);
-      items.push([q.reduce((sum, p) => sum + p.deep, 0) / q.length, () => {
-        ctx.beginPath();
-        trace(q, true);
-        ctx.globalAlpha = alpha;
-        if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-        if (fill && shade) { ctx.fillStyle = `rgba(0,0,0,${shade})`; ctx.fill(); }
-        ctx.globalAlpha = 1;
-        if (edge) { ctx.strokeStyle = edge; ctx.lineWidth = width; ctx.lineJoin = 'round'; ctx.stroke(); }
-      }]);
+    // options: alpha, edge (line colour), width, shade (0 to 1, darker), mark (a line drawn on the face)
+    face(points, fill, options = {}) {
+      const face = addFace(points, points.map(() => false), fill, options);
+      extent.push(...points);
+      if (face) items.push(face);
     },
     box([x0, y0, z0], [x1, y1, z1], fill, options = {}) {
       const side = (shade, ...points) => s.face(points, fill, { shade, ...options });
@@ -251,52 +361,84 @@ function space(ctx, view, cx, cy, scale) {
       side(0.24, [x0, y0, z0], [x0, y1, z0], [x0, y1, z1], [x0, y0, z1]);
       side(0.24, [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]);
     },
-    // An upright tube. Without a fill only its outline is drawn.
-    tube(x, y, z0, z1, radius, fill, { alpha = 1, edge, width = 1.5 } = {}) {
-      const ring = z => Array.from({ length: 25 }, (_, i) => at([x + radius * Math.cos((i * Math.PI) / 12.5), y + radius * Math.sin((i * Math.PI) / 12.5), z]));
-      const low = ring(z0), high = ring(z1), middle = at([x, y, (z0 + z1) / 2]);
+    // An upright glass tube from z0 to z1, filled with a colour up to `level`.
+    tube(x, y, z0, z1, radius, { level = z0, fill, edge, width = 1.5 }) {
+      const around = Array.from({ length: 25 }, (_, i) => [radius * Math.cos((i * Math.PI) / 12), radius * Math.sin((i * Math.PI) / 12)]);
+      const ring = z => around.map(([a, b]) => at([x + a, y + b, z]));
       const ends = list => [list.reduce((a, b) => (b.x < a.x ? b : a)), list.reduce((a, b) => (b.x > a.x ? b : a))];
-      const [lowL, lowR] = ends(low), [highL, highR] = ends(high);
-      items.push([middle.deep, () => {
-        ctx.globalAlpha = alpha;
-        if (fill) {
-          ctx.fillStyle = fill;
-          for (const part of [low, [lowL, lowR, highR, highL], high]) { ctx.beginPath(); trace(part, true); ctx.fill(); }
-          ctx.fillStyle = 'rgba(255,255,255,.3)';
-          ctx.beginPath(); trace(high, true); ctx.fill();
-        }
-        ctx.globalAlpha = 1;
-        if (edge) {
+      extent.push([x - radius, y - radius, z0], [x + radius, y + radius, z0], [x - radius, y - radius, z1], [x + radius, y + radius, z1]);
+      items.push({ p: [x, y, (z0 + z1) / 2], key: away([x, y, z0]), paint() {
+        const low = ring(z0), high = ring(z1), [lowL, lowR] = ends(low), [highL, highR] = ends(high);
+        const stroke = parts => {
+          if (!edge) return;
           ctx.strokeStyle = edge;
           ctx.lineWidth = width;
-          ctx.beginPath();
-          trace(high, true); trace(low, true); trace([lowL, highL]); trace([lowR, highR]);
-          ctx.stroke();
+          ctx.beginPath(); parts.forEach(p => trace(p)); ctx.stroke();
+        };
+        // The near half of the bottom ring is in front of the liquid, the far half is behind it.
+        const isNear = i => around[i][0] * sinY + around[i][1] * cosY < 1e-9;
+        const arcs = wanted => around.slice(1).map((_, i) => [i, i + 1]).filter(([i, j]) => (isNear(i) && isNear(j)) === wanted).map(([i, j]) => [low[i], low[j]]);
+        stroke(arcs(false));
+        if (level > z0) {
+          const top = ring(level), [topL, topR] = ends(top);
+          ctx.fillStyle = fill;
+          for (const part of [low, [lowL, lowR, topR, topL], top]) { ctx.beginPath(); trace(part, true); ctx.fill(); }
+          ctx.fillStyle = 'rgba(255,255,255,.3)';
+          ctx.beginPath(); trace(top, true); ctx.fill();
         }
-      }]);
+        stroke([...arcs(true), high, [lowL, highL], [lowR, highR]]);
+      } });
     },
     line(a, b, colour, width = 2, dash = []) {
-      const p = at(a), q = at(b);
-      items.push([(p.deep + q.deep) / 2, () => {
+      items.push(addLine(a, b, (from, to) => {
+        const p = at(from), q = at(to), start = at(a);
         ctx.strokeStyle = colour;
         ctx.lineWidth = width;
         ctx.setLineDash(dash);
+        ctx.lineDashOffset = Math.hypot(p.x - start.x, p.y - start.y); // a split line keeps its pattern
         ctx.beginPath(); trace([p, q]); ctx.stroke();
         ctx.setLineDash([]);
-      }]);
+        ctx.lineDashOffset = 0;
+      }));
     },
-    arrow(a, b, colour, width = 4, front = false) {
-      const p = at(a), q = at(b);
-      items.push([front ? -1e9 : (p.deep + q.deep) / 2, () => arrow(ctx, p.x, p.y, q.x, q.y, colour, width)]);
+    arrow(a, b, colour, width = 4) {
+      const p = at(a), q = at(b), length = Math.hypot(q.x - p.x, q.y - p.y);
+      if (length < 0.5) return;
+      const head = mix(b, a, Math.min(1, (width * 3) / length));
+      if (length > width * 3) s.line(a, head, colour, width);
+      items.push({ p: mix(head, b, 0.5), key: away(mix(head, b, 0.5)), paint() {
+        const from = at(head), to = at(b), long = Math.hypot(to.x - from.x, to.y - from.y) || 1;
+        const ux = (to.x - from.x) / long, uy = (to.y - from.y) / long, half = Math.min(width * 3, long) * 0.55;
+        ctx.fillStyle = colour;
+        ctx.beginPath();
+        trace([to, { x: from.x - uy * half, y: from.y + ux * half }, { x: from.x + uy * half, y: from.y - ux * half }], true);
+        ctx.fill();
+      } });
     },
-    text(words, p, colour, dx = 0, dy = 0, align = 'center') { labels.push([words, at(p), colour, dx, dy, align]); },
-    render(halo) {
-      items.sort((a, b) => b[0] - a[0]);
-      for (const [, paint] of items) { ctx.globalAlpha = 1; paint(); }
+    text(words, p, colour, dx = 0, dy = 0, align = 'center') { labels.push([words, p, colour, dx, dy, align]); },
+    // surface: for a sheet made of many faces, paint simply by distance along the ground.
+    render(halo, { surface = false } = {}) {
+      // Shrink and move the scene if turning it would push it out of the picture.
+      const ratio = devicePixelRatio || 1, w = ctx.canvas.width / ratio, h = ctx.canvas.height / ratio;
+      const screen = extent.map(at), xs = screen.map(p => p.x), ys = screen.map(p => p.y);
+      const pad = Math.min(26, h * 0.08), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+      const k = Math.min(1, (w - 2 * pad) / (x1 - x0), (h - 2 * pad) / (y1 - y0));
+      const place = (low, high, middle, size) => {
+        const a = middle + (low - middle) * k, b = middle + (high - middle) * k;
+        return middle + Math.max(0, pad - a) - Math.max(0, b - (size - pad));
+      };
+      [cx, cy] = [place(x0, x1, cx, w), place(y0, y1, cy, h)];
+      scale *= k;
+
+      ctx.lineJoin = 'round';
+      if (surface) {
+        const back = i => { const p = i.points ? middle(i.points) : i.p || mix(i.a, i.b, 0.5); return p[0] * sinY + p[1] * cosY; };
+        items.sort((a, b) => back(b) - back(a)).forEach(i => i.paint());
+      } else paint(items);
       ctx.globalAlpha = 1;
       ctx.textBaseline = 'middle';
-      ctx.lineJoin = 'round';
-      for (const [words, q, colour, dx, dy, align] of labels) {
+      for (const [words, p, colour, dx, dy, align] of labels) {
+        const q = at(p);
         ctx.textAlign = align;
         ctx.strokeStyle = halo;
         ctx.lineWidth = 5;

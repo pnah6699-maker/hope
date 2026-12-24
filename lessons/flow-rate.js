@@ -19,9 +19,10 @@
         if (x > -2.75 && x < push) s.ball([x, y, z], 0.045, x > 0 ? c.second : c.soft, x > 0 ? Math.max(0.25, v.mass) : 0.5);
       }
       s.text('A', [0, 0, r], c.ink, 0, -14);
-      s.line([0, -r, -r - 0.18], [push, -r, -r - 0.18], c.ink, 2);
-      if (push > 0.5) s.text('U t', [push / 2, -r, -r - 0.18], c.ink, 0, 14);
-      s.arrow([push + 0.1, 0, 0], [push + 0.75, 0, 0], c.accent, 5, true);
+      s.line([0, r * s.front.y, -r - 0.18], [push, r * s.front.y, -r - 0.18], c.ink, 2);
+      if (push > 0.5) s.text('U t', [push / 2, r * s.front.y, -r - 0.18], c.ink, 0, 14);
+      s.arrow([push + 0.1, 0, 0], [push + 0.75, 0, 0], c.accent, 5);
+      s.keep([3.3, 0, 0]);
       s.text('U', [push + 0.45, 0, 0], c.accent, 0, -18);
       s.render(c.bg);
     },

@@ -21,7 +21,9 @@
       const { a, b, d } = lean(v.tight), n = 4;
       const s = space(ctx, view, w / 2, h / 2, Math.min(h * 0.15, w * 0.115));
       const at = (i, j, k) => [0, 1, 2].map(m => (i - n / 2) * a[m] + (j - n / 2) * b[m] + (k - n / 2) * d[m]);
-      for (let i = 0; i < 64; i++) s.ball(at((i % 4) + 0.5, (Math.floor(i / 4) % 4) + 0.5, Math.floor(i / 16) + 0.5), 0.5, rockColour);
+      const corners = [];
+      for (const i of [0, n]) for (const j of [0, n]) for (const k of [0, n]) corners.push(at(i, j, k));
+      for (let i = 0; i < 64; i++) s.ball(at((i % 4) + 0.5, (Math.floor(i / 4) % 4) + 0.5, Math.floor(i / 16) + 0.5), 0.5, rockColour, 1, corners);
       const sides = [
         [[0, 0, 0], [n, 0, 0], [n, n, 0], [0, n, 0]], [[0, 0, n], [n, 0, n], [n, n, n], [0, n, n]],
         [[0, 0, 0], [n, 0, 0], [n, 0, n], [0, 0, n]], [[0, n, 0], [n, n, 0], [n, n, n], [0, n, n]],
@@ -40,7 +42,9 @@
     controls: [{ id: 'n', label: 'Grains', value: 2, options: [{ value: 2, label: '8 big grains' }, { value: 3, label: '27 medium grains' }, { value: 5, label: '125 small grains' }] }],
     draw(ctx, w, h, v, t, c, target, view) {
       const s = space(ctx, view, w / 2, h / 2, h * 0.58), n = v.n, r = 0.5 / n;
-      for (let i = 0; i < n ** 3; i++) s.ball([(i % n) / n - 0.5 + r, (Math.floor(i / n) % n) / n - 0.5 + r, Math.floor(i / n / n) / n - 0.5 + r], r, rockColour);
+      const corners = [];
+      for (const x of [-0.5, 0.5]) for (const y of [-0.5, 0.5]) for (const z of [-0.5, 0.5]) corners.push([x, y, z]);
+      for (let i = 0; i < n ** 3; i++) s.ball([(i % n) / n - 0.5 + r, (Math.floor(i / n) % n) / n - 0.5 + r, Math.floor(i / n / n) / n - 0.5 + r], r, rockColour, 1, corners);
       s.box([-0.5, -0.5, -0.5], [0.5, 0.5, 0.5], null, { edge: c.ink });
       s.render(c.bg);
       const solid = (n ** 3 * 4 * Math.PI * r ** 3) / 3;
@@ -106,9 +110,11 @@
       s.box([-50, -50, -tall / 2], [50, 50, rock - tall / 2], rockColour, { edge: c.ink });
       s.box([-50, -50, rock - tall / 2], [50, 50, tall / 2], oilColour, { edge: c.ink });
       ctx.font = ctx.font.replace('16px', w < 500 ? '13px' : '16px');
-      s.text('100 m', [0, -50, -tall / 2], c.ink, 0, 18);
-      s.text('100 m', [-50, 0, -tall / 2], c.ink, -22, 14);
-      s.text(target.thick + ' m', [50, -50, 0], c.ink, 10, 0, 'left');
+      // Labels sit beside the sides that face the reader, whichever those are.
+      const { x: fx, y: fy } = s.front, outwards = p => (s.at(p).x > s.at([0, 0, 0]).x ? 1 : -1);
+      for (const p of [[0, 50 * fy, -tall / 2], [50 * fx, 0, -tall / 2]]) s.text('100 m', p, c.ink, 22 * outwards(p), 15);
+      const corner = outwards([-50 * fx, 50 * fy, 0]) > 0 ? [-50 * fx, 50 * fy, 0] : [50 * fx, -50 * fy, 0];
+      s.text(target.thick + ' m', corner, c.ink, 8, 0, 'left');
       s.render(c.bg);
       const bulk = 10000 * target.thick;
       return `Pore volume = ${(target.porosity / 100).toFixed(2)} × ${whole(bulk)} m³ = ${whole((bulk * target.porosity) / 100)} m³`;

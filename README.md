@@ -55,3 +55,5 @@ addLesson({
 ```
 
 2. Add `<script src="lessons/my-lesson.js"></script>` between the lesson comments in `index.html`.
+
+3. After changing any file, raise the number in `?v=2` everywhere in `index.html`. It makes browsers fetch the new files instead of mixing them with old saved ones.

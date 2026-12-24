@@ -19,9 +19,10 @@
       const s = space(ctx, view, w / 2, h * 0.53, h * 0.32), r = 0.75, level = -r + (2 * r * mass) / 100;
       if (mass > 0.5) s.box([-r, -r, -r], [r, r, level], c.second, { alpha: 0.6, edge: c.second });
       s.box([-r, -r, -r], [r, r, r], null, { edge: c.ink, width: 2 });
-      if (v.into) s.arrow([-r - 1.05, 0, r + 0.12], [-r + 0.25, 0, r + 0.12], c.second, 3 + v.into, true);
+      if (v.into) s.arrow([-r - 1.05, 0, r + 0.12], [-r + 0.25, 0, r + 0.12], c.second, 3 + v.into);
+      s.keep([-r - 1.05, 0, r + 0.12], [r + 1.1, 0, -r + 0.12]);
       const leaving = mass > 0.5 ? v.out : Math.min(v.out, v.into);
-      if (leaving) s.arrow([r, 0, -r + 0.12], [r + 1.1, 0, -r + 0.12], c.accent, 3 + leaving, true);
+      if (leaving) s.arrow([r, 0, -r + 0.12], [r + 1.1, 0, -r + 0.12], c.accent, 3 + leaving);
       for (let i = 0; i < v.into; i++) { // falling drops
         const fall = (t * 1.1 + i / v.into) % 1;
         s.ball([-r + 0.3, 0.06 * Math.sin(i * 9), r + 0.05 - fall * (r + 0.05 - level)], 0.045, c.second);
@@ -55,15 +56,15 @@
         if (alpha > 0) s.ball([x * 1.85 * d, y * 1.8 * r, z * 1.8 * r], 0.055, c.second, alpha);
       });
       if (v.into > 0.05) {
-        s.arrow([-2.4, 0, 0], [-d - 0.08, 0, 0], c.second, 9 * v.into, true);
+        s.arrow([-2.4, 0, 0], [-d - 0.08, 0, 0], c.second, 9 * v.into);
         s.text('(ρq) at x', [-1.6, 0, 0], c.second, 0, -24);
       }
       if (v.out > 0.05) {
-        s.arrow([d + 0.08, 0, 0], [d + 1.1, 0, 0], c.accent, 5 * v.out, true);
+        s.arrow([d + 0.08, 0, 0], [d + 1.1, 0, 0], c.accent, 5 * v.out);
         s.text('(ρq) at x + dx', [1.75, 0, 0], c.accent, 0, -24);
       }
-      s.text('dx', [0, -r, -r], c.ink, 0, 17);
-      s.text('A', [-d, -r, r], c.ink, -10, -10);
+      s.text('dx', [0, r * s.front.y, -r], c.ink, 0, 17);
+      s.text('A', [-d, 0, r], c.ink, 0, -14);
       s.render(c.bg);
     },
   };

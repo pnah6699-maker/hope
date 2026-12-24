@@ -26,10 +26,10 @@
       const X = i => (i - 4.5) * 0.53;
       levels.forEach((level, i) => {
         if (i < 9) s.line([X(i) + 0.18, 0, -0.8], [X(i + 1) - 0.18, 0, -0.8], c.soft, 4);
-        s.tube(X(i), 0, -0.85, -0.85 + tall * level, 0.18, c.second, {});
-        s.tube(X(i), 0, -0.85, -0.85 + tall, 0.18, null, { edge: c.ink });
+        s.tube(X(i), 0, -0.85, -0.85 + tall, 0.18, { level: -0.85 + tall * level, fill: c.second, edge: c.ink });
       });
       s.line([X(0) - 0.18, 0, -0.8], [X(0) - 0.5, 0, -0.8], c.ink, 6);
+      s.keep([X(0) - 0.52, 0, -1.35]);
       const running = v.tap === 1;
       if (running) for (let i = 0; i < 4; i++) s.ball([X(0) - 0.52, 0, -0.85 - 0.45 * ((t * 1.6 + i / 4) % 1)], 0.05, c.second);
       s.line([X(0) - 0.4, 0, -0.85 + tall], [X(9) + 0.4, 0, -0.85 + tall], c.soft, 1.5, [6, 5]);
@@ -170,25 +170,22 @@
       const drop = r => Math.min(215, 27 * E1((r * r) / (4 * eta * seconds)));
       const turnCount = 28, point = (r, a, z) => [r * Math.cos((a * 2 * Math.PI) / turnCount), r * Math.sin((a * 2 * Math.PI) / turnCount), z];
       const z = rings.map(r => -drop(r));
+      const reach = Math.sqrt(4 * eta * seconds);
       for (let i = 0; i < rings.length - 1; i++) {
+        const f = (reach - rings[i]) / (rings[i + 1] - rings[i]);
         for (let a = 0; a < turnCount; a++) {
           const deep = Math.min(1, -(z[i] + z[i + 1]) / 2 / 150);
           s.face([point(rings[i], a, z[i]), point(rings[i + 1], a, z[i + 1]), point(rings[i + 1], a + 1, z[i + 1]), point(rings[i], a + 1, z[i])],
-            c.second, { shade: 0.6 * deep, edge: c.bg, width: 0.7 });
+            c.second, { shade: 0.6 * deep, edge: c.bg, width: 0.7,
+              // The red ring is drawn on the pieces of the sheet that it crosses.
+              mark: f >= 0 && f < 1 ? { colour: c.accent, width: 3, points: [a, a + 1].map(k => point(reach, k, z[i] + f * (z[i + 1] - z[i]))) } : null });
         }
       }
       s.line([0, 0, z[0] * 0.5], [0, 0, 170], c.ink, 5);
-      const reach = Math.sqrt(4 * eta * seconds);
-      if (reach < 500) {
-        for (let a = 0; a < 56; a++) {
-          const at = b => [reach * Math.cos((b * Math.PI) / 28), reach * Math.sin((b * Math.PI) / 28), -drop(reach) + 6];
-          const p = at(a), q = at(a + 1);
-          s.line(p, q, c.accent, 3);
-        }
-      }
       ctx.font = ctx.font.replace('16px', w < 500 ? '13px' : '16px');
+      s.keep([0, 0, 170]);
       s.text('Well', [0, 0, 170], c.ink, 0, -12);
-      s.render(c.bg);
+      s.render(c.bg, { surface: true });
       const time = days < 1 ? `${Math.round(days * 24)} hour${Math.round(days * 24) === 1 ? '' : 's'}` : `${days.toFixed(1)} days`;
       return reach < 500 ? `After ${time}: the change has spread about ${Math.round(reach / 10) * 10} m` : `After ${time}: the change has spread past the edge of the picture`;
     },

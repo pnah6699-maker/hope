@@ -26,18 +26,18 @@
       }
       const low = 0.35, high = low + 0.62 * v.dp;
       for (const [x, level] of [[-half + 0.12, high], [half - 0.12, low]]) {
-        s.tube(x, 0, top, top + level, 0.1, c.second, {});
-        s.tube(x, 0, top, top + 1.85, 0.1, null, { edge: c.ink });
+        s.tube(x, 0, top, top + 1.85, 0.1, { level: top + level, fill: c.second, edge: c.ink });
       }
       s.line([-half + 0.12, 0, top + high], [half + 0.35, 0, top + high], c.soft, 1.5, [5, 5]);
       s.line([half - 0.12, 0, top + low], [half + 0.35, 0, top + low], c.soft, 1.5, [5, 5]);
       s.text(times(target.dp, 'ΔP'), [half + 0.35, 0, top + (high + low) / 2], c.ink, 8, 0, 'left');
-      s.arrow([half + 0.15, 0, 0], [half + 0.35 + 0.55 * q, 0, 0], c.accent, 4 + 3 * q, true);
+      s.arrow([half + 0.15, 0, 0], [half + 0.35 + 0.55 * q, 0, 0], c.accent, 4 + 3 * q);
+      s.keep([half + 0.75 + 0.55 * q, 0, 0]);
       const flow = (target.dp * target.area) / (target.len * target.mu);
       s.text(times(flow, 'q'), [half + 0.35 + 0.55 * q, 0, 0], c.accent, 16, 0, 'left');
-      s.text(times(target.len, 'L'), [0, -side, -side], c.ink, 0, 16);
+      s.text(times(target.len, 'L'), [0, side * s.front.y, -side], c.ink, 0, 16);
       s.text(times(target.area, 'A'), [-half, 0, 0], c.ink, -16, 0, 'right');
-      s.text(times(target.mu, 'μ'), [0, -side, 0], c.ink);
+      s.text(times(target.mu, 'μ'), [0, 0, 0], c.ink);
       s.render(c.bg);
     },
   };
@@ -161,12 +161,12 @@
     draw(ctx, w, h, v, t, c, target, view) {
       ctx.font = 'italic ' + ctx.font.replace('16px', w < 500 ? '16px' : '20px');
       const s = space(ctx, view, w * 0.46, h * 0.6, h * 0.36), r = 0.5, unit = 0.115;
-      s.box([-r, -r, -r], [r, r, r], rockColour, { alpha: 0.4, edge: c.ink });
+      s.box([-r, -r, -r], [r, r, r], rockColour, { alpha: 0.25, edge: c.ink });
       const lines = 1 - (v.kz - 0.1) / 0.9; // the bedding shows up in the layered rock
       if (lines > 0.05) {
         for (let k = 1; k < 7; k++) {
           const z = -r + k / 7;
-          s.face([[-r, -r, z], [r, -r, z], [r, r, z], [-r, r, z]], '#6b5a3a', { alpha: 0.28 * lines, edge: '#6b5a3a', width: 1 });
+          s.face([[-r, -r, z], [r, -r, z], [r, r, z], [-r, r, z]], '#6b5a3a', { alpha: 0.12 * lines, edge: '#6b5a3a', width: 1 });
         }
       }
       const u = [v.x * unit, v.y * unit, v.z * unit * v.kz], names = ['Ux', 'Uy', 'Uz'];
@@ -174,12 +174,12 @@
         const tip = [0, 0, 0];
         tip[i] = length;
         if (length > 0.03) {
-          s.arrow([0, 0, 0], tip, c.ink, 3, true);
+          s.arrow([0, 0, 0], tip, c.ink, 3);
           s.text(names[i], tip, c.ink, i === 2 ? -20 : 16, i === 1 ? -8 : 10);
         }
       });
       if (Math.hypot(...u) > 0.03) {
-        s.arrow([0, 0, 0], u, c.accent, 7, true);
+        s.arrow([0, 0, 0], u, c.accent, 7);
         const [ux, uy, uz] = u; // dashed lines help the eye place the thick arrow
         s.line([ux, 0, 0], [ux, uy, 0], c.soft, 1.5, [4, 4]);
         s.line([0, uy, 0], [ux, uy, 0], c.soft, 1.5, [4, 4]);
