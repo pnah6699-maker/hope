@@ -6,6 +6,33 @@
   };
   const kg = n => n.toLocaleString('en', { maximumFractionDigits: 2 });
 
+  // Simple 3-D view: x runs down to the right, y down to the left, z up.
+  function view(ctx, cx, cy, s) {
+    const at = (x, y, z) => [cx + (x - y) * 0.866 * s, cy + ((x + y) * 0.5 - z) * s];
+    const face = (points, fill, shade, edge) => {
+      ctx.beginPath();
+      points.forEach(p => ctx.lineTo(...at(...p)));
+      ctx.closePath();
+      for (const paint of [fill, shade]) if (paint) { ctx.fillStyle = paint; ctx.fill(); }
+      if (edge) { ctx.strokeStyle = edge; ctx.stroke(); }
+    };
+    return {
+      at,
+      line(a, b) { ctx.beginPath(); ctx.moveTo(...at(...a)); ctx.lineTo(...at(...b)); ctx.stroke(); },
+      // Floor and the two back walls of an open box.
+      open(x, y, z, fill, edge) {
+        face([[0, 0, 0], [x, 0, 0], [x, y, 0], [0, y, 0]], fill, '', edge);
+        face([[0, 0, 0], [x, 0, 0], [x, 0, z], [0, 0, z]], fill, 'rgba(128,128,128,.12)', edge);
+        face([[0, 0, 0], [0, y, 0], [0, y, z], [0, 0, z]], fill, 'rgba(128,128,128,.2)', edge);
+      },
+      solid(x0, y0, z0, x1, y1, z1, fill, edge) {
+        face([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], fill, 'rgba(255,255,255,.35)', edge);
+        face([[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]], fill, 'rgba(0,0,0,.2)', edge);
+        face([[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], fill, '', edge);
+      },
+    };
+  }
+
   // ---------- One litre of different materials on a kitchen scale ----------
   const materials = [
     { value: 0.55, label: 'Pine wood', colour: '#c99a5b' },
@@ -142,6 +169,79 @@
     },
   };
 
+  // ---------- Small cubes of 1 cm³ filling a box of 1 m³, driven by the unit steps ----------
+  const unitCube = {
+    caption: 'The big box is 1 m on every side. It is filled with water, one small cube of 1 cm³ at a time.',
+    smooth: true,
+    draw(ctx, w, h, v, t, c, target) {
+      const s = h * 0.4, box = view(ctx, w / 2, h * 0.52, s);
+      ctx.lineWidth = 1.5;
+      ctx.lineJoin = 'round';
+      box.open(1, 1, 1, c.field, c.soft);
+      const x = v.row, y = 1 - v.layer, z = v.stack;
+      box.solid(0, y, 0, x, 1, z, c.second, z > 0.1 ? c.ink : c.second);
+      // A line every 10 cm on the filled part.
+      ctx.globalAlpha = 0.3;
+      ctx.strokeStyle = c.ink;
+      ctx.lineWidth = 1;
+      for (let k = 0.1; k < 0.95; k += 0.1) {
+        if (k < x) { box.line([k, y, z], [k, 1, z]); box.line([k, 1, 0], [k, 1, z]); }
+        if (1 - k > y) { box.line([0, 1 - k, z], [x, 1 - k, z]); box.line([x, 1 - k, 0], [x, 1 - k, z]); }
+        if (k < z) { box.line([0, 1, k], [x, 1, k]); box.line([x, y, k], [x, 1, k]); }
+      }
+      ctx.globalAlpha = 1;
+
+      const small = w < 500;
+      ctx.font = ctx.font.replace('16px', small ? '14px' : '17px');
+      ctx.fillStyle = c.ink;
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left';
+      const side = box.at(1, 0.5, 0);
+      ctx.fillText('100 cm', side[0] + 12, side[1] + 10);
+      if (target.row < 1) {
+        const [cx, cy] = box.at(0, 1, 0);
+        arrow(ctx, cx - 34, cy + 26, cx - 5, cy + 4, c.accent, 3);
+        ctx.textAlign = 'center';
+        ctx.fillText('1 cm³', cx - 34, cy + 38);
+      }
+    },
+  };
+
+  // ---------- A room filled with boxes of air ----------
+  const room = {
+    caption: 'Each box is 1 m on every side and holds about 1.2 kg of air.',
+    smooth: true,
+    controls: [{ id: 'boxes', label: 'Boxes of air', value: 1, options: [{ value: 1, label: 'One box' }, { value: 20, label: 'One layer' }, { value: 60, label: 'Whole room' }] }],
+    draw(ctx, w, h, v, t, c, target) {
+      const s = h * 0.121, box = view(ctx, w / 2 - s * 0.433, h * 0.415, s), count = Math.round(v.boxes);
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 2;
+      box.open(5, 4, 3, c.field, c.soft);
+      ctx.lineWidth = 1.2;
+      for (let i = 0; i < count; i++) {
+        const z = Math.floor(i / 20), y = Math.floor((i % 20) / 5), x = i % 5;
+        box.solid(x, y, z, x + 1, y + 1, z + 1, c.second, c.ink);
+      }
+      ctx.font = ctx.font.replace('16px', w < 500 ? '13px' : '16px');
+      ctx.fillStyle = c.ink;
+      ctx.textBaseline = 'middle';
+      const label = (words, x, y, z, dx, dy, align) => {
+        const [px, py] = box.at(x, y, z);
+        ctx.textAlign = align;
+        ctx.fillText(words, px + dx, py + dy);
+      };
+      label('5 m', 2.5, 4, 0, -8, 12, 'right');
+      label('4 m', 5, 2, 0, 8, 12, 'left');
+      label('3 m', 0, 4, 1.5, -8, 0, 'right');
+      ctx.font = 'bold ' + ctx.font.replace(/\d+px/, w < 500 ? '20px' : '30px');
+      ctx.fillStyle = c.accent;
+      ctx.textAlign = 'left';
+      ctx.fillText(Math.round(count * 1.2) + ' kg', w * 0.03, h * 0.09);
+      const n = target.boxes;
+      return `Mass = 1.2 kg/m³ × ${n} m³ = ${kg(1.2 * n)} kg`;
+    },
+  };
+
   // ---------- Cutting a block: mass and volume shrink, density does not ----------
   const cutting = {
     caption: 'A 1 litre block of iron. The bars show what happens to its mass, volume and density.',
@@ -184,8 +284,10 @@
   const boxW = 13, boxH = 7.9;
   const solid = [];
   for (let row = 0; row < 9; row++) {
-    for (let col = 0; col < (row % 2 ? 12 : 13); col++) solid.push({ x: 0.5 + col + (row % 2) / 2, y: 0.5 + row * 0.8625, seed: (row * 13 + col) * 2.4 });
+    for (let col = 0; col < (row % 2 ? 12 : 13); col++) solid.push({ row, col, x: 0.5 + col + (row % 2) / 2, y: 0.5 + row * 0.8625, seed: (row * 13 + col) * 2.4 });
   }
+  // Ice: the same pattern with every third place left empty.
+  const ice = solid.filter(m => (m.col - (m.row - (m.row % 2)) / 2 - m.row + 30) % 3);
   const liquid = Array.from({ length: 98 }, (_, i) => ({ x: ((i * 0.618) % 1) * boxW, y: ((i * 0.755) % 1) * boxH, a: i * 2.4 }));
   const gas = Array.from({ length: 5 }, (_, i) => ({ x: 1 + i * 2.6, y: 1 + ((i * 3.1) % 6), vx: 3.2 * Math.cos(i * 2.4 + 0.7), vy: 3.2 * Math.sin(i * 2.4 + 0.7) }));
   // Pushes overlapping molecules apart and keeps them all inside the box.
@@ -207,16 +309,16 @@
   for (let i = 0; i < 150; i++) separate(liquid);
   let stateSeconds = 0;
   const states = {
-    caption: 'The same small space, filled in three ways. Circles are molecules or atoms. A real gas is even emptier than this.',
+    caption: 'The same small space, filled in four ways. Circles are molecules or atoms. A real gas is even emptier than this.',
     animate: true,
-    controls: [{ id: 'state', label: 'State', value: 2, options: [{ value: 0, label: 'Solid' }, { value: 1, label: 'Liquid' }, { value: 2, label: 'Gas' }] }],
+    controls: [{ id: 'state', label: 'State', value: 2, options: [{ value: 0, label: 'Solid' }, { value: 1, label: 'Liquid' }, { value: 2, label: 'Gas' }, { value: 3, label: 'Ice, a special solid' }] }],
     draw(ctx, w, h, v, t, c) {
       const dt = Math.min(Math.max(t - stateSeconds, 0), 0.05);
       stateSeconds = t;
       const s = Math.min((w * 0.9) / boxW, (h * 0.9) / boxH), x0 = (w - boxW * s) / 2, y0 = (h - boxH * s) / 2;
       let shown = [];
-      if (v.state === 0) {
-        shown = solid.map(m => ({ x: m.x + 0.035 * Math.sin(t * 17 + m.seed), y: m.y + 0.035 * Math.cos(t * 19 + m.seed * 2) }));
+      if (v.state === 0 || v.state === 3) {
+        shown = (v.state ? ice : solid).map(m => ({ x: m.x + 0.035 * Math.sin(t * 17 + m.seed), y: m.y + 0.035 * Math.cos(t * 19 + m.seed * 2) }));
       } else if (v.state === 1) {
         if (dt) {
           liquid.forEach((m, i) => {
@@ -247,35 +349,101 @@
         'Solid: packed tightly in place. Aluminium is 2700 kg/m³.',
         'Liquid: still packed, but sliding past each other. Water is about 1000 kg/m³.',
         'Gas: mostly empty space. Air is only about 1.2 kg/m³.',
+        'Ice: locked into a pattern with gaps, 917 kg/m³. The gaps are drawn bigger than they really are.',
       ][v.state];
     },
   };
 
-  // ---------- Squeezing air and water with the same pressure ----------
+  // ---------- Aluminium blocks balanced against one gold block ----------
+  const balance = {
+    caption: 'All the blocks are the same size and hold the same number of atoms.',
+    smooth: true,
+    controls: [{ id: 'blocks', label: 'Blocks of aluminium', min: 1, max: 8, step: 1, value: 1 }],
+    draw(ctx, w, h, v, t, c, target) {
+      const b = h * 0.13, arm = Math.min(w * 0.27, h * 0.5), x = w / 2, pivot = h * 0.77;
+      const tilt = 0.2 * Math.tanh(2.5 * (1 - (v.blocks * 2700) / 19300)); // positive: gold side down
+      ctx.fillStyle = c.soft;
+      ctx.beginPath();
+      ctx.moveTo(x, pivot);
+      ctx.lineTo(x + h * 0.08, h * 0.97);
+      ctx.lineTo(x - h * 0.08, h * 0.97);
+      ctx.fill();
+      const end = side => [x + side * arm * Math.cos(tilt), pivot + side * arm * Math.sin(tilt)];
+      ctx.strokeStyle = c.ink;
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(...end(-1));
+      ctx.lineTo(...end(1));
+      ctx.stroke();
+      ctx.lineCap = 'butt';
+      ctx.fillStyle = c.accent;
+      dot(ctx, x, pivot, 6);
+
+      const block = (left, bottom, colour) => {
+        ctx.fillStyle = c.field;
+        ctx.fillRect(left, bottom - b, b, b);
+        ctx.strokeStyle = c.ink;
+        ctx.lineWidth = 1;
+        for (let i = 0; i < 9; i++) {
+          ctx.fillStyle = colour;
+          dot(ctx, left + (((i % 3) + 0.5) / 3) * b, bottom - ((Math.floor(i / 3) + 0.5) / 3) * b, b * 0.15);
+          ctx.stroke();
+        }
+        ctx.strokeRect(left, bottom - b, b, b);
+      };
+      ctx.font = ctx.font.replace('16px', w < 500 ? '14px' : '16px');
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (const side of [-1, 1]) {
+        const [px, py] = end(side), pan = py - h * 0.06;
+        ctx.fillStyle = c.ink;
+        ctx.fillRect(px - 2, pan, 4, h * 0.06);
+        ctx.fillRect(px - b * 1.25, pan - 2, b * 2.5, 5);
+        ctx.fillText(side < 0 ? 'Aluminium' : 'Gold', px, py + h * 0.075);
+        if (side > 0) block(px - b / 2, pan - 3, '#e3b122');
+        else {
+          for (let i = 0; i < Math.ceil(v.blocks - 0.01); i++) {
+            ctx.globalAlpha = Math.min(1, v.blocks - i);
+            block(px - b + (i % 2) * b, pan - 3 - Math.floor(i / 2) * b, '#c3c8ce');
+          }
+          ctx.globalAlpha = 1;
+        }
+      }
+      const n = target.blocks;
+      if (n === 7) return '7 blocks of aluminium: almost level with 1 block of gold.';
+      return n < 7
+        ? `${n} block${n > 1 ? 's' : ''} of aluminium: the gold is still heavier.`
+        : '8 blocks of aluminium: now the aluminium is heavier.';
+    },
+  };
+
+  // ---------- Squeezing and heating air and water ----------
   const air = Array.from({ length: 36 }, (_, i) => {
     const angle = i * 2.4 + 0.5;
     return { x: (i * 0.618 + 0.3) % 1, y: (i * 0.755 + 0.2) % 1, vx: Math.cos(angle), vy: Math.sin(angle) };
   });
   let airSeconds = 0;
   const squeeze = {
-    caption: 'Both pistons are pushed with the same pressure, and nothing leaks out. The temperature stays the same.',
+    caption: 'Both pistons are pushed with the same pressure, and nothing leaks out. Hotter molecules move faster.',
     animate: true,
     smooth: true,
-    controls: [{ id: 'p', label: 'Pressure', min: 1, max: 10, step: 1, value: 1, unit: 'bar' }],
+    controls: [{ id: 'p', label: 'Pressure', min: 1, max: 10, step: 1, value: 1, unit: 'bar' }, { id: 'heat', label: 'Temperature', min: 20, max: 75, step: 5, value: 20, unit: '°C' }],
     draw(ctx, w, h, v, t, c, target) {
       const dt = Math.min(Math.max(t - airSeconds, 0), 0.1);
       airSeconds = t;
-      const width = Math.min(w * 0.36, h * 0.6), full = h * 0.52, base = h * 0.88, top = base - full;
+      const width = Math.min(w * 0.36, h * 0.6), full = h * 0.46, base = h * 0.88, rim = base - full * 1.28;
+      const warm = T => (T + 273) / 293; // compared with 20 °C
       const tank = (x, name, level, fill) => {
         const height = full * level, y = base - height, push = h * (0.05 + 0.012 * v.p);
         fill(x, y, height);
         ctx.strokeStyle = c.ink;
         ctx.lineWidth = 4;
         ctx.beginPath();
-        ctx.moveTo(x - 2, top - h * 0.1);
+        ctx.moveTo(x - 2, rim);
         ctx.lineTo(x - 2, base + 2);
         ctx.lineTo(x + width + 2, base + 2);
-        ctx.lineTo(x + width + 2, top - h * 0.1);
+        ctx.lineTo(x + width + 2, rim);
         ctx.stroke();
         ctx.fillStyle = c.soft;
         ctx.fillRect(x + 1, y - h * 0.035, width - 2, h * 0.035);
@@ -285,8 +453,8 @@
         ctx.textBaseline = 'middle';
         ctx.fillText(name, x + width / 2, base + h * 0.06);
       };
-      tank(w * 0.27 - width / 2, 'Air', 1 / v.p, (x, y, height) => {
-        const r = Math.max(2.5, h * 0.011), step = dt * h * 0.3, iw = width - 2 * r, ih = Math.max(1, height - 2 * r);
+      tank(w * 0.27 - width / 2, 'Air', warm(v.heat) / v.p, (x, y, height) => {
+        const r = Math.max(2.5, h * 0.011), step = dt * h * 0.3 * Math.sqrt(warm(v.heat)), iw = width - 2 * r, ih = Math.max(1, height - 2 * r);
         ctx.fillStyle = c.field;
         ctx.fillRect(x, y, width, height);
         ctx.fillStyle = c.second;
@@ -298,25 +466,25 @@
           dot(ctx, x + r + m.x * iw, y + r + m.y * ih, r);
         }
       });
-      // Water at 20 °C: 998 kg/m³ at 1 bar and about 1003 at 100 bar.
-      const water = p => 998 + (5 / 99) * (p - 1);
-      tank(w * 0.73 - width / 2, 'Water', 998 / water(v.p), (x, y, height) => {
+      // Water: 998 kg/m³ at 20 °C and 1 bar, about 1003 at 100 bar, about 975 at 75 °C.
+      const water = (p, T) => 998 + (5 / 99) * (p - 1) - 0.2374 * (T - 20) - 0.00329 * (T - 20) ** 2;
+      tank(w * 0.73 - width / 2, 'Water', 998 / water(v.p, v.heat), (x, y, height) => {
         ctx.fillStyle = c.second;
         ctx.globalAlpha = 0.6;
         ctx.fillRect(x, y, width, height);
         ctx.globalAlpha = 1;
       });
-      return `Air: ${(1.2 * target.p).toFixed(1)} kg/m³. Water: ${water(target.p).toFixed(1)} kg/m³.`;
+      return `Air: ${((1.2 * target.p) / warm(target.heat)).toFixed(2)} kg/m³. Water: ${water(target.p, target.heat).toFixed(1)} kg/m³.`;
     },
   };
 
   // ---------- Float or sink ----------
   const floating = {
-    caption: 'A solid block in water. Water has a density of about 1000 kg/m³.',
+    caption: 'A solid block in water. The line at the top shows where some real materials are.',
     smooth: true,
-    controls: [{ id: 'density', label: 'Density of the block', min: 100, max: 2000, step: 50, value: 550, unit: 'kg/m³' }],
+    controls: [{ id: 'density', label: 'Density of the block', min: 100, max: 3000, step: 50, value: 550, unit: 'kg/m³' }],
     draw(ctx, w, h, v, t, c, target) {
-      const surface = h * 0.38, floor = h * 0.93, size = h * 0.27;
+      const surface = h * 0.45, floor = h * 0.93, size = h * 0.24;
       // Floating: the share under water is density ÷ 1000. Just above 1000 it goes all the way down.
       const fall = Math.min(1, Math.max(0, (v.density - 1000) / 50));
       const bottom = surface + size * Math.min(1, v.density / 1000) + (floor - surface - size) * fall ** 2;
@@ -324,7 +492,7 @@
 
       ctx.fillStyle = '#c99a5b';
       ctx.fillRect(left, bottom - size, size, size);
-      ctx.fillStyle = `rgba(20,20,25,${0.75 * Math.min(1, v.density / 2000)})`; // darker means denser
+      ctx.fillStyle = `rgba(20,20,25,${0.75 * Math.min(1, v.density / 3000)})`; // darker means denser
       ctx.fillRect(left, bottom - size, size, size);
       ctx.strokeStyle = c.ink;
       ctx.lineWidth = 2;
@@ -338,7 +506,21 @@
       ctx.fillRect(0, floor, w, h - floor);
       ctx.fillStyle = c.ink;
       ctx.textBaseline = 'top';
+      ctx.textAlign = 'left';
       ctx.fillText('Water', 16, surface + 10);
+
+      // Density line, lined up with the slider below the picture.
+      const X = n => 26 + ((n - 100) / 2900) * (w - 52), y = 34;
+      ctx.font = ctx.font.replace('16px', w < 500 ? '13px' : '16px');
+      ctx.fillRect(X(100), y - 1, X(3000) - X(100), 2);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (const [name, n, below] of [['Pine', 550], ['Ice', 917], ['Water', 1000, true], ['Aluminium', 2700]]) {
+        ctx.fillRect(X(n) - 1, below ? y : y - 9, 2, 9);
+        ctx.fillText(name, X(n), below ? y + 19 : y - 18);
+      }
+      ctx.fillStyle = c.accent;
+      dot(ctx, X(v.density), y, 6);
 
       const d = target.density;
       if (d < 1000) return `Less dense than water: it floats, with ${Math.round(d / 10)}% of it under the surface.`;
@@ -374,13 +556,17 @@
 
       { heading: 'The units' },
       { equation: '\\text{unit of density} = \\frac{\\text{kg}}{\\text{m}^3}', note: 'A cubic metre is a big box, a little taller than a kitchen table. Filled with water, it holds about 1000 kg, as much as a small car.' },
-      { text: 'For small things, grams and cubic centimetres are easier. Here is how the two units connect.' },
-      { steps: [
-        { maths: '1\\ \\text{m} = 100\\ \\text{cm}', why: 'Start with one side of the box.' },
-        { maths: '1\\ \\text{m}^3 = 100^3 = 1\\,000\\,000\\ \\text{cm}^3', why: 'A volume has three sides, so multiply by 100 three times.' },
-        { maths: '1\\,000\\,000\\ \\text{g} = 1000\\ \\text{kg}', why: 'Put 1 gram in every small cube and add them all up.' },
-        { maths: '1\\ \\frac{\\text{g}}{\\text{cm}^3} = 1000\\ \\frac{\\text{kg}}{\\text{m}^3}', why: 'So the two numbers always differ by 1000. Water is about 1 in the first unit and 1000 in the second.' },
-      ] },
+      { text: 'For small things, grams and cubic centimetres are easier. Press <strong>Next step</strong> to see how the two units connect.' },
+      { build: {
+        figure: unitCube,
+        steps: [
+          { maths: '1\\ \\text{cm}^3 \\ \\text{holds}\\ 1\\ \\text{g}', why: 'Start with one very small cube of water in the corner. Its density is 1 g/cm³.', set: { row: 0.02, layer: 0.02, stack: 0.02 } },
+          { maths: '100\\ \\text{g}', why: '1 m is 100 cm, so 100 small cubes make one row.', set: { row: 1, layer: 0.02, stack: 0.02 } },
+          { maths: '100 \\times 100\\ \\text{g} = 10\\ \\text{kg}', why: '100 rows cover the floor. That is 10 000 small cubes.', set: { row: 1, layer: 1, stack: 0.02 } },
+          { maths: '100 \\times 100 \\times 100\\ \\text{g} = 1000\\ \\text{kg}', why: '100 layers fill the box. That is one million small cubes in 1 m³.', set: { row: 1, layer: 1, stack: 1 } },
+          { maths: '1\\ \\frac{\\text{g}}{\\text{cm}^3} = 1000\\ \\frac{\\text{kg}}{\\text{m}^3}', why: 'It is the same water, so these are the same density. To go from g/cm³ to kg/m³, multiply by 1000.', set: { row: 1, layer: 1, stack: 1 } },
+        ],
+      } },
 
       { heading: 'Does the amount matter?' },
       { guess: {
@@ -394,28 +580,33 @@
 
       { heading: 'Try it with real numbers' },
       { guess: {
-        question: 'Guess first: how much mass does the air in a normal room have? The room is 5 m long, 4 m wide and 2.5 m high.',
-        options: ['About 60 g', 'About 6 kg', 'About 60 kg'],
+        question: 'Guess first: how much mass does the air in a normal room have? The room is 5 m long, 4 m wide and 3 m high.',
+        options: ['About 70 g', 'About 7 kg', 'About 70 kg'],
         right: 2,
-        explain: 'The volume is $V = 5 \\times 4 \\times 2.5 = 50\\ \\text{m}^3$, and air has a density of about $1.2\\ \\text{kg/m}^3$. So $m = \\rho V = 1.2 \\times 50 = 60\\ \\text{kg}$, as much as a person.',
+        explain: 'The volume is $V = 5 \\times 4 \\times 3 = 60\\ \\text{m}^3$, and air has a density of about $1.2\\ \\text{kg/m}^3$. So $m = \\rho V = 1.2 \\times 60 = 72\\ \\text{kg}$, as much as an adult.',
       } },
+      { text: 'Fill the room one cubic metre at a time and watch the mass grow.' },
+      { figure: room },
       { text: 'Air has a very low density, but a room holds a lot of it.' },
 
       { heading: 'Why are some things denser?' },
       { text: 'There are two reasons. The first is how closely the molecules are packed.' },
       { figure: states },
-      { text: 'The second is how heavy each one is. Gold and aluminium pack their atoms almost equally closely, but one gold atom is about 7 times heavier. That is why gold is about 7 times denser.' },
+      { text: 'Water is a special case. When it freezes, its molecules lock into a pattern with gaps, so ice takes up <strong>more</strong> space than the water it came from. Most solids are denser than their liquid, but ice is less dense. Choose “Ice” above to see the gaps.' },
+      { text: 'The second reason is how heavy each atom is. Gold and aluminium pack their atoms almost equally closely, so blocks of the same size hold almost the same number of atoms. Add aluminium until the two sides are level.' },
+      { figure: balance },
+      { text: 'It takes about 7 blocks, because one gold atom is about 7 times heavier than one aluminium atom. That is why gold is about 7 times denser.' },
 
       { heading: 'Can density change?' },
-      { text: 'Yes, if the same mass is made to fill a different space. Squeeze some air and some water equally hard and compare them.' },
+      { text: 'Yes, if the same mass is made to fill a different space. Squeeze some air and some water equally hard and compare them. Then set the pressure back to 1 bar and heat them.' },
       { figure: squeeze },
       { text: 'A gas is mostly empty space, so its molecules are easy to push closer together. In a liquid they already touch, so there is almost no space left to squeeze out. That is why we usually treat the density of a liquid as constant.' },
-      { text: 'Temperature matters too. Most things spread out when they are heated, so their density drops. Water goes from about 998 kg/m³ at 20 °C to about 975 kg/m³ at 75 °C. A gas changes much more.' },
+      { text: 'Heating does the opposite of squeezing. Most things spread out when they get hotter, so their density drops. From 20 °C to 75 °C, water loses only about 2% of its density, but air loses about 16%.' },
 
       { heading: 'Float or sink?' },
-      { text: 'To know if a solid block floats in water, you do not need its size or its mass. You only need to compare the two densities. Move the slider past 1000 and see.' },
+      { text: 'To know if a solid block floats in water, you do not need its size or its mass. You only need to compare the two densities. Move the slider to each material on the line and see what happens.' },
       { figure: floating },
-      { text: 'Ice is about 917 kg/m³, so about nine tenths of it stays under the water. This is why most of an iceberg is hidden.' },
+      { text: 'Remember the gaps in ice. They bring it down to about 917 kg/m³, so about nine tenths of it stays under the water. This is why most of an iceberg is hidden.' },
       { text: 'Comparing with water is so useful that it has its own name, <strong>specific gravity</strong>.' },
       { equation: '\\text{SG} = \\frac{\\rho}{\\rho_{\\text{water}}}', note: 'It has no unit, because it is one density divided by another. In water, below 1 floats and above 1 sinks.' },
 
