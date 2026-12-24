@@ -1,0 +1,265 @@
+{
+  const tex = String.raw;
+  const times = (n, letter) => (n === 1 ? '' : n === 0.5 ? '½' : n) + letter;
+
+  // ---------- Darcy's experiment, driven by the derivation (3-D) ----------
+  const beads = Array.from({ length: 70 }, (_, i) => ({ x: (i * 0.8192) % 1, y: ((i * 0.671) % 1) - 0.5, z: ((i * 0.5497) % 1) - 0.5 }));
+  let coreSeconds = 0;
+  const experiment = {
+    caption: 'A block of sand with fluid flowing through it. The height of the liquid in the two tubes shows the pressure at each end.',
+    animate: true,
+    smooth: true,
+    turn: { yaw: 0.35, pitch: 0.28 },
+    draw(ctx, w, h, v, t, c, target, view) {
+      const dt = Math.min(Math.max(t - coreSeconds, 0), 0.1);
+      coreSeconds = t;
+      ctx.font = 'italic ' + ctx.font.replace('16px', w < 500 ? '16px' : '20px');
+      const s = space(ctx, view, w / 2, h * 0.66, Math.min(h * 0.27, w * 0.15));
+      const half = 1.05 * v.len, side = 0.42 * Math.sqrt(v.area), top = side;
+      const q = (v.dp * v.area) / (v.len * v.mu), speed = 0.45 * (q / v.area);
+      s.box([-half, -side, -side], [half, side, side], rockColour, { alpha: 0.45, edge: c.ink });
+      const reach = half + 0.55, thick = Math.min(1, v.mu - 1); // thicker fluid is drawn darker
+      for (const b of beads) {
+        b.x += (speed * dt) / (2 * reach);
+        if (b.x > 1) b.x -= 1;
+        s.ball([(2 * b.x - 1) * reach, b.y * 1.7 * side, b.z * 1.7 * side], 0.05, thick > 0.5 ? '#8a5a1c' : c.second);
+      }
+      const low = 0.35, high = low + 0.62 * v.dp;
+      for (const [x, level] of [[-half + 0.12, high], [half - 0.12, low]]) {
+        s.tube(x, 0, top, top + level, 0.1, c.second, {});
+        s.tube(x, 0, top, top + 1.85, 0.1, null, { edge: c.ink });
+      }
+      s.line([-half + 0.12, 0, top + high], [half + 0.35, 0, top + high], c.soft, 1.5, [5, 5]);
+      s.line([half - 0.12, 0, top + low], [half + 0.35, 0, top + low], c.soft, 1.5, [5, 5]);
+      s.text(times(target.dp, 'ΔP'), [half + 0.35, 0, top + (high + low) / 2], c.ink, 8, 0, 'left');
+      s.arrow([half + 0.15, 0, 0], [half + 0.35 + 0.55 * q, 0, 0], c.accent, 4 + 3 * q, true);
+      const flow = (target.dp * target.area) / (target.len * target.mu);
+      s.text(times(flow, 'q'), [half + 0.35 + 0.55 * q, 0, 0], c.accent, 16, 0, 'left');
+      s.text(times(target.len, 'L'), [0, -side, -side], c.ink, 0, 16);
+      s.text(times(target.area, 'A'), [-half, 0, 0], c.ink, -16, 0, 'right');
+      s.text(times(target.mu, 'μ'), [0, -side, 0], c.ink);
+      s.render(c.bg);
+    },
+  };
+
+  // ---------- Fluid finding its way between grains (2-D) ----------
+  const walkers = Array.from({ length: 160 }, (_, i) => ({ x: (i * 0.7549) % 1, lane: i, off: ((i * 0.5698) % 1) - 0.5 }));
+  let poreSeconds = 0;
+  const pores = {
+    caption: 'A very small piece of rock. The push on the fluid is the same every time.',
+    animate: true,
+    controls: [
+      { id: 'grain', label: 'Grain size', value: 1, options: [{ value: 0.5, label: 'Small grains' }, { value: 1, label: 'Medium grains' }, { value: 2, label: 'Big grains' }] },
+      { id: 'mu', label: 'Fluid', value: 1, options: [{ value: 1, label: 'Thin fluid' }, { value: 4, label: 'Thick fluid' }] },
+    ],
+    draw(ctx, w, h, v, t, c) {
+      const dt = Math.min(Math.max(t - poreSeconds, 0), 0.1);
+      poreSeconds = t;
+      const r = h * 0.075 * v.grain, across = 1.9 * r, down = 2.9 * r;
+      const speed = (h * 0.09 * v.grain ** 2) / v.mu;
+      // The path runs through the middle of the gap in each column, then to the next gap half a row up or down.
+      const cols = Math.ceil(w / across) + 1, rows = Math.ceil(h / down) + 4;
+      ctx.fillStyle = v.mu > 1 ? '#8a5a1c' : c.second;
+      for (const p of walkers) {
+        p.x = (p.x + (speed * dt) / w) % 1;
+        const place = (p.x * w) / across, col = Math.floor(place), f = place - col;
+        const up = i => (((p.lane * 7 + i * i * 3 + i) >> 1) % 2 ? 1 : -1);
+        let level = 2 * (p.lane % rows) - 3; // odd levels are gaps in even columns
+        for (let i = 0; i < col; i++) level += up(i);
+        const y = (level + up(col) * (1 - Math.cos(Math.PI * f)) / 2) * (down / 2);
+        ctx.beginPath();
+        ctx.arc(p.x * w, y + p.off * r * 0.18, Math.max(1.6, Math.min(4, r * 0.13)), 0, 2 * Math.PI);
+        ctx.fill();
+      }
+      for (let i = 0; i < cols; i++) {
+        for (let j = -1; j <= h / down + 1; j++) {
+          const x = i * across, y = j * down + (i % 2 ? down / 2 : 0);
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, 2 * Math.PI);
+          ctx.fillStyle = rockColour;
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(0,0,0,.25)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+      }
+      const flow = v.grain ** 2 / v.mu;
+      const words = flow === 1 ? 'the starting flow' : flow > 1 ? `${flow} times the starting flow` : `1/${1 / flow} of the starting flow`;
+      return `Flow: ${words}`;
+    },
+  };
+
+  // ---------- The slope of the pressure, and the minus sign (2-D) ----------
+  const slope = {
+    caption: 'The line is the pressure along a piece of rock 100 m long. The left end stays at 200 bar.',
+    smooth: true,
+    controls: [{ id: 'right', label: 'Pressure at the right end', min: 100, max: 300, step: 10, value: 120, unit: 'bar' }],
+    draw(ctx, w, h, v, t, c, target) {
+      const small = w < 500, left = w * (small ? 0.2 : 0.14), right = w * 0.93, base = h * 0.66, top = h * 0.08;
+      const X = f => left + f * (right - left), Y = p => base - ((p - 60) / 260) * (base - top);
+      const P = f => 200 + (v.right - 200) * f;
+      ctx.font = ctx.font.replace('16px', small ? '13px' : '16px');
+      ctx.textBaseline = 'middle';
+      ctx.beginPath();
+      ctx.moveTo(X(0), base); ctx.lineTo(X(0), Y(P(0))); ctx.lineTo(X(1), Y(P(1))); ctx.lineTo(X(1), base);
+      ctx.fillStyle = c.second;
+      ctx.globalAlpha = 0.2;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.beginPath();
+      ctx.moveTo(X(0), Y(P(0))); ctx.lineTo(X(1), Y(P(1)));
+      ctx.strokeStyle = c.second;
+      ctx.lineWidth = 5;
+      ctx.stroke();
+      ctx.fillStyle = c.ink;
+      ctx.fillRect(X(0) - 1, top, 2, base - top);
+      ctx.textAlign = 'right';
+      for (const p of [100, 200, 300]) ctx.fillText(p + ' bar', X(0) - 8, Y(p));
+
+      // A thin slice dx and the change dP across it.
+      const f1 = 0.44, f2 = 0.62, y1 = Y(P(f1)), y2 = Y(P(f2));
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = c.ink;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(X(f1), y1); ctx.lineTo(X(f2), y1); ctx.lineTo(X(f2), y2);
+      ctx.moveTo(X(f1), y1); ctx.lineTo(X(f1), base); ctx.moveTo(X(f2), Math.max(y1, y2)); ctx.lineTo(X(f2), base);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.font = 'italic ' + ctx.font.replace(/\d+px/, small ? '15px' : '19px');
+      ctx.textAlign = 'center';
+      ctx.fillText('dx', X((f1 + f2) / 2), y1 + (v.right > 200 ? 14 : -14));
+      ctx.textAlign = 'left';
+      if (Math.abs(y2 - y1) > 8) ctx.fillText('dP', X(f2) + 7, (y1 + y2) / 2 + (v.right > 200 ? 8 : -8));
+
+      ctx.fillStyle = rockColour;
+      ctx.fillRect(X(0), base, right - left, h * 0.24);
+      ctx.strokeStyle = c.ink;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(X(0), base, right - left, h * 0.24);
+      const long = ((200 - v.right) / 100) * (right - left) * 0.3, my = base + h * 0.12, mx = X(0.5);
+      if (Math.abs(long) > 3) arrow(ctx, mx - long / 2, my, mx + long / 2, my, '#a3121f', 7);
+      const rate = (target.right - 200) / 100;
+      if (!rate) return 'Slope 0: there is no push, so nothing flows.';
+      return rate < 0
+        ? `Slope ${rate.toFixed(1).replace('-', '−')} bar per metre. Minus a negative is positive: U points right.`
+        : `Slope +${rate.toFixed(1)} bar per metre. The minus sign flips it: U points left.`;
+    },
+  };
+
+  // ---------- Flow in three directions (3-D) ----------
+  const directions = {
+    caption: 'Thin arrows are the three parts of the velocity. The thick arrow is where the fluid really goes.',
+    smooth: true,
+    turn: { yaw: -0.65, pitch: 0.4 },
+    controls: [
+      { id: 'x', label: 'Push along x', min: 0, max: 10, step: 1, value: 8 },
+      { id: 'y', label: 'Push along y', min: 0, max: 10, step: 1, value: 5 },
+      { id: 'z', label: 'Push along z', min: 0, max: 10, step: 1, value: 8 },
+      { id: 'kz', label: 'Rock', value: 1, options: [{ value: 1, label: 'Same in every direction' }, { value: 0.1, label: 'Layered rock' }] },
+    ],
+    draw(ctx, w, h, v, t, c, target, view) {
+      ctx.font = 'italic ' + ctx.font.replace('16px', w < 500 ? '16px' : '20px');
+      const s = space(ctx, view, w * 0.46, h * 0.6, h * 0.36), r = 0.5, unit = 0.115;
+      s.box([-r, -r, -r], [r, r, r], rockColour, { alpha: 0.4, edge: c.ink });
+      const lines = 1 - (v.kz - 0.1) / 0.9; // the bedding shows up in the layered rock
+      if (lines > 0.05) {
+        for (let k = 1; k < 7; k++) {
+          const z = -r + k / 7;
+          s.face([[-r, -r, z], [r, -r, z], [r, r, z], [-r, r, z]], '#6b5a3a', { alpha: 0.28 * lines, edge: '#6b5a3a', width: 1 });
+        }
+      }
+      const u = [v.x * unit, v.y * unit, v.z * unit * v.kz], names = ['Ux', 'Uy', 'Uz'];
+      u.forEach((length, i) => {
+        const tip = [0, 0, 0];
+        tip[i] = length;
+        if (length > 0.03) {
+          s.arrow([0, 0, 0], tip, c.ink, 3, true);
+          s.text(names[i], tip, c.ink, i === 2 ? -20 : 16, i === 1 ? -8 : 10);
+        }
+      });
+      if (Math.hypot(...u) > 0.03) {
+        s.arrow([0, 0, 0], u, c.accent, 7, true);
+        const [ux, uy, uz] = u; // dashed lines help the eye place the thick arrow
+        s.line([ux, 0, 0], [ux, uy, 0], c.soft, 1.5, [4, 4]);
+        s.line([0, uy, 0], [ux, uy, 0], c.soft, 1.5, [4, 4]);
+        s.line([ux, uy, 0], [ux, uy, uz], c.soft, 1.5, [4, 4]);
+      }
+      s.render(c.bg);
+      return target.kz === 1
+        ? 'The permeability is equal in every direction, so the fluid goes where it is pushed.'
+        : 'Up through the layers the permeability is 10 times smaller, so the flow turns sideways.';
+    },
+  };
+
+  addLesson({
+    id: 'darcy',
+    group: 'Flow in porous media',
+    title: 'What makes fluid flow through rock?',
+    summary: 'Darcy’s law: pressure pushes the fluid, the rock and the thickness of the fluid hold it back.',
+    blocks: [
+      { heading: 'A push and a resistance' },
+      { text: 'Drink through a straw and the liquid moves because the pressure in your mouth is lower than in the glass. Now imagine the straw is packed with sand. You must suck much harder to get the same drink.' },
+      { text: 'Flow through rock works like that. A pressure difference pushes, and the narrow pores resist. In 1856 the French engineer Henry Darcy measured how water runs through sand and found a surprisingly simple rule.' },
+
+      { heading: 'Build Darcy’s law' },
+      { text: 'We change one thing at a time and watch the red arrow, which is the flow rate $q$.' },
+      { build: {
+        figure: experiment,
+        steps: [
+          { maths: tex`\Delta P\ \text{drives}\ q`, why: 'The pressure on the left is higher, so fluid flows to the right. $\\Delta P$ is the difference between the two ends.', set: { dp: 1, area: 1, len: 1, mu: 1 } },
+          { maths: tex`q \propto \Delta P`, why: 'Push twice as hard and twice as much flows.', set: { dp: 2, area: 1, len: 1, mu: 1 } },
+          { maths: tex`q \propto A`, why: 'Go back to the first push and double the area. It is like putting two blocks side by side: twice the flow.', set: { dp: 1, area: 2, len: 1, mu: 1 } },
+          { maths: tex`q \propto \frac{1}{L}`, why: 'Now double the length. The same push has to get the fluid through twice as much sand, so the flow halves.', set: { dp: 1, area: 1, len: 2, mu: 1 } },
+          { maths: tex`q \propto \frac{1}{\mu}`, why: 'Use a fluid that is twice as thick. $\\mu$ (“mu”) is the viscosity: honey has a lot, water has little. The flow halves.', set: { dp: 1, area: 1, len: 1, mu: 2 } },
+          { maths: tex`q = \frac{k A\,\Delta P}{\mu L}`, why: 'Put them together. One number is left over that belongs to the rock itself. That is $k$, the permeability: how easily the rock lets fluid through.', set: { dp: 1, area: 1, len: 1, mu: 1 } },
+        ],
+      } },
+
+      { heading: 'What is permeability?' },
+      { text: 'Permeability comes from the size of the gaps. In a narrow gap, all of the fluid is close to a wall, and the walls hold it back.' },
+      { guess: {
+        question: 'Guess first: the grains become twice as big, packed the same way. How much more fluid gets through?',
+        options: ['The same amount', 'Twice as much', 'About four times as much'],
+        right: 2,
+        explain: 'The porosity does not change, but every gap is twice as wide. Permeability grows with the <strong>square</strong> of the gap size, so it becomes about four times bigger.',
+      } },
+      { figure: pores },
+      { text: 'This is why $k$ is measured in square metres. Rock has very small values, so engineers use a unit named after Darcy: 1 darcy is about $10^{-12}\\ \\text{m}^2$. Reservoir rock is often between 1 and 1000 millidarcies (mD).' },
+
+      { heading: 'From a whole block to a single point' },
+      { text: 'The pressure in a real reservoir changes from place to place, so we want Darcy’s law at one point, not across a whole block.' },
+      { steps: [
+        { maths: tex`U = \frac{q}{A} = \frac{k}{\mu}\,\frac{P_1 - P_2}{L}`, why: 'Divide by the area to get the velocity. The area disappears.' },
+        { maths: tex`\frac{P_2 - P_1}{L} \rightarrow \frac{dP}{dx}`, why: 'Make the block a very thin slice, $dx$. The change in pressure over it is $dP$. Their ratio is the slope of the pressure line.' },
+        { maths: tex`U = -\frac{k}{\mu}\,\frac{dP}{dx}`, why: 'Darcy’s law had $P_1 - P_2$, but a slope is always “end minus start”, $P_2 - P_1$. Swapping them gives the minus sign.' },
+      ] },
+      { text: 'The minus sign has a simple meaning: <strong>fluid runs downhill on the pressure line</strong>. Raise the right end and watch the flow turn around.' },
+      { figure: slope },
+
+      { heading: 'Flow in three directions' },
+      { text: 'Rock is not a pipe, so fluid can move along $x$, $y$ and $z$ at once. Each direction gets its own Darcy’s law, with its own permeability.' },
+      { figure: directions },
+      { equation: tex`U_x = -\frac{k_x}{\mu}\frac{\partial P}{\partial x} \qquad U_y = -\frac{k_y}{\mu}\frac{\partial P}{\partial y}`, note: 'The curly $\\partial$ only means “change along this one direction and keep the others still”.' },
+      { text: 'Many rocks were laid down in flat layers, so it is harder to flow up through them than along them. That is why $k_z$ is often smaller.' },
+      { text: 'The upward direction also needs gravity. You know from the <a href="#depth">depth lesson</a> that in still fluid the pressure drops by $\\rho g$ for every metre you go up. That drop only holds the fluid up. It does not move it, so we must take it away:' },
+      { equation: tex`U_z = -\frac{k_z}{\mu}\left(\frac{\partial P}{\partial z} + \rho g\right)`, note: 'In still fluid $\\partial P/\\partial z = -\\rho g$. The bracket becomes zero, and so does the flow.' },
+
+      { heading: 'Try it with real numbers' },
+      { guess: {
+        question: 'Guess first: water flows through good rock, 100 mD, with a pressure drop of 1 bar for every metre. How fast is $U$?',
+        options: ['About 1 metre per second', 'About 1 metre per hour', 'About 1 metre per day'],
+        right: 2,
+        explain: 'With $k = 10^{-13}\\ \\text{m}^2$ and $\\mu = 0.001\\ \\text{Pa s}$: $U = \\frac{10^{-13}}{0.001} \\times 100\\,000 = 10^{-5}\\ \\text{m/s}$, which is about 0.9 m per day. Flow in rock is very slow, even with a strong push.',
+      } },
+      { text: 'Darcy’s law works for smooth, slow flow when one fluid fills the pores. Very close to a gas well the flow can get too fast for it.' },
+
+      { heading: 'Check yourself' },
+      { check: [
+        { question: 'You double the pressure difference and also use a fluid that is twice as thick. What happens to the flow?', answer: 'Nothing. One change doubles it and the other halves it.' },
+        { question: 'The pressure rises as you walk along $x$. Which way does the fluid flow?', answer: 'Back towards you, in the negative $x$ direction. Fluid flows from high pressure to low pressure.' },
+        { question: 'What is the difference between porosity and permeability?', answer: 'Porosity says how much fluid the rock can hold. Permeability says how easily the fluid can move through it.' },
+      ] },
+    ],
+  });
+}

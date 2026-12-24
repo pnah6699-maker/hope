@@ -37,6 +37,14 @@ addLesson({
         // helper: arrow(ctx, x1, y1, x2, y2, colour, width)
       },
     } },
+    // A 3-D picture the reader can turn. space() is explained in app.js.
+    { figure: { caption: '', turn: { yaw: 0.5, pitch: 0.4 },
+      draw(ctx, w, h, values, seconds, colours, target, view) {
+        const s = space(ctx, view, w / 2, h / 2, h * 0.3); // centre and pixels per unit
+        s.box([-1, -1, -1], [1, 1, 1], rockColour, { alpha: 0.4, edge: colours.ink });
+        s.ball([0, 0, 0], 0.3, colours.accent); // also: face, tube, line, arrow, text
+        s.render(colours.bg);
+      } } },
     { guess: { question: 'What happens?', options: ['This', 'That'], right: 1, explain: 'Shown after a guess.' } },
     // A picture and a derivation that advance together; `set` changes the picture's values.
     { build: { figure: { caption: '', smooth: true, draw() {} },

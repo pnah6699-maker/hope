@@ -30,9 +30,11 @@ function prose(html, className) {
 }
 
 // ---------- Moving pictures ----------
-// spec: { caption, controls, start, animate, smooth, draw }
+// spec: { caption, controls, start, animate, smooth, turn, draw }
 // A control is a slider {id,label,min,max,step,value,unit} or a choice {id,label,value,options:[{value,label}]}.
 // draw(ctx, w, h, values, seconds, colours, target) may return a line of text to show as a live readout.
+// With turn: true (or {yaw, pitch}) the picture is 3-D: the reader can drag it, and draw gets the view as its
+// eighth argument, to hand to space().
 // With smooth: true, `values` glides to a new setting while `target` holds the setting itself.
 let liveFigures = [];
 let figureCount = 0;
@@ -46,7 +48,7 @@ function makeFigure(spec) {
   const caption = el('figcaption');
   const readout = el('strong');
   const note = el('span');
-  note.textContent = spec.caption;
+  note.textContent = spec.caption + (spec.turn ? ' Drag the picture sideways to turn it.' : '');
   caption.append(readout, note);
   fig.append(canvas, controls, caption);
 
@@ -55,6 +57,7 @@ function makeFigure(spec) {
   const prefix = 'fig' + ++figureCount;
   let seconds = 0, last = 0, frame = 0, visible = false;
   let playing = !!spec.animate && !reducedMotion.matches;
+  const view = spec.turn && { yaw: 0.5, pitch: 0.4, ...spec.turn };
 
   function draw() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -66,7 +69,7 @@ function makeFigure(spec) {
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
     ctx.clearRect(0, 0, w, h);
     ctx.font = '16px ' + getComputedStyle(document.body).fontFamily;
-    readout.textContent = spec.draw(ctx, w, h, shown, seconds, colours(), values) || '';
+    readout.textContent = spec.draw(ctx, w, h, shown, seconds, colours(), values, view) || '';
   }
   function tick(now) {
     frame = 0;
@@ -95,6 +98,27 @@ function makeFigure(spec) {
     if (spec.smooth && visible && !reducedMotion.matches) return run();
     shown = { ...values };
     draw();
+  }
+  if (view) {
+    const turnBy = (sideways, up) => {
+      view.yaw += sideways;
+      view.pitch = Math.min(1.4, Math.max(0.05, view.pitch + up));
+      if (!frame) draw();
+    };
+    let from = null;
+    canvas.className = 'turn';
+    canvas.tabIndex = 0;
+    canvas.addEventListener('pointerdown', e => { from = e; canvas.setPointerCapture(e.pointerId); });
+    canvas.addEventListener('pointermove', e => {
+      if (!from) return;
+      turnBy((e.clientX - from.clientX) * 0.01, (e.clientY - from.clientY) * 0.01);
+      from = e;
+    });
+    for (const end of ['pointerup', 'pointercancel']) canvas.addEventListener(end, () => { from = null; });
+    canvas.addEventListener('keydown', e => {
+      const step = { ArrowLeft: [-0.1, 0], ArrowRight: [0.1, 0], ArrowUp: [0, -0.1], ArrowDown: [0, 0.1] }[e.key];
+      if (step) { e.preventDefault(); turnBy(...step); }
+    });
   }
   fig.setValues = next => { Object.assign(values, next); changed(); };
 
@@ -162,6 +186,127 @@ function arrow(ctx, x1, y1, x2, y2, colour, width) {
   ctx.lineTo(bx - uy * side, by + ux * side);
   ctx.lineTo(bx + uy * side, by - ux * side);
   ctx.fill();
+}
+
+// Drawing helper for 3-D pictures: x to the right, y away from the reader, z up.
+// Everything is collected first; render() paints it from back to front.
+const rockColour = '#cdb98f', oilColour = '#3f9b60';
+let ballShade = null;
+function space(ctx, view, cx, cy, scale) {
+  const cosY = Math.cos(view.yaw), sinY = Math.sin(view.yaw), cosP = Math.cos(view.pitch), sinP = Math.sin(view.pitch);
+  const items = [], labels = [];
+  const at = ([x, y, z]) => {
+    const across = x * cosY - y * sinY, back = x * sinY + y * cosY;
+    const deep = back * cosP - z * sinP, near = 1 / (1 + (deep * scale) / 2200);
+    return { x: cx + across * scale * near, y: cy - (z * cosP + back * sinP) * scale * near, deep, near };
+  };
+  if (!ballShade) {
+    ballShade = el('canvas');
+    ballShade.width = ballShade.height = 64;
+    const c = ballShade.getContext('2d'), g = c.createRadialGradient(24, 20, 2, 32, 32, 32);
+    g.addColorStop(0, 'rgba(255,255,255,.65)');
+    g.addColorStop(0.35, 'rgba(255,255,255,.05)');
+    g.addColorStop(1, 'rgba(0,0,0,.5)');
+    c.fillStyle = g;
+    c.beginPath();
+    c.arc(32, 32, 32, 0, 2 * Math.PI);
+    c.fill();
+  }
+  const trace = (points, close) => {
+    points.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+    if (close) ctx.closePath();
+  };
+  const s = {
+    at,
+    ball(p, radius, colour, alpha = 1) {
+      const q = at(p), r = radius * scale * q.near;
+      items.push([q.deep, () => {
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = colour;
+        ctx.beginPath();
+        ctx.arc(q.x, q.y, r, 0, 2 * Math.PI);
+        ctx.fill();
+        ctx.drawImage(ballShade, q.x - r, q.y - r, 2 * r, 2 * r);
+      }]);
+    },
+    // options: alpha, edge (line colour), width, shade (0 to 1, darker)
+    face(points, fill, { alpha = 1, edge, width = 1.5, shade = 0 } = {}) {
+      const q = points.map(at);
+      items.push([q.reduce((sum, p) => sum + p.deep, 0) / q.length, () => {
+        ctx.beginPath();
+        trace(q, true);
+        ctx.globalAlpha = alpha;
+        if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+        if (fill && shade) { ctx.fillStyle = `rgba(0,0,0,${shade})`; ctx.fill(); }
+        ctx.globalAlpha = 1;
+        if (edge) { ctx.strokeStyle = edge; ctx.lineWidth = width; ctx.lineJoin = 'round'; ctx.stroke(); }
+      }]);
+    },
+    box([x0, y0, z0], [x1, y1, z1], fill, options = {}) {
+      const side = (shade, ...points) => s.face(points, fill, { shade, ...options });
+      side(0.3, [x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0]);
+      side(0, [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]);
+      side(0.12, [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]);
+      side(0.12, [x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]);
+      side(0.24, [x0, y0, z0], [x0, y1, z0], [x0, y1, z1], [x0, y0, z1]);
+      side(0.24, [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]);
+    },
+    // An upright tube. Without a fill only its outline is drawn.
+    tube(x, y, z0, z1, radius, fill, { alpha = 1, edge, width = 1.5 } = {}) {
+      const ring = z => Array.from({ length: 25 }, (_, i) => at([x + radius * Math.cos((i * Math.PI) / 12.5), y + radius * Math.sin((i * Math.PI) / 12.5), z]));
+      const low = ring(z0), high = ring(z1), middle = at([x, y, (z0 + z1) / 2]);
+      const ends = list => [list.reduce((a, b) => (b.x < a.x ? b : a)), list.reduce((a, b) => (b.x > a.x ? b : a))];
+      const [lowL, lowR] = ends(low), [highL, highR] = ends(high);
+      items.push([middle.deep, () => {
+        ctx.globalAlpha = alpha;
+        if (fill) {
+          ctx.fillStyle = fill;
+          for (const part of [low, [lowL, lowR, highR, highL], high]) { ctx.beginPath(); trace(part, true); ctx.fill(); }
+          ctx.fillStyle = 'rgba(255,255,255,.3)';
+          ctx.beginPath(); trace(high, true); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        if (edge) {
+          ctx.strokeStyle = edge;
+          ctx.lineWidth = width;
+          ctx.beginPath();
+          trace(high, true); trace(low, true); trace([lowL, highL]); trace([lowR, highR]);
+          ctx.stroke();
+        }
+      }]);
+    },
+    line(a, b, colour, width = 2, dash = []) {
+      const p = at(a), q = at(b);
+      items.push([(p.deep + q.deep) / 2, () => {
+        ctx.strokeStyle = colour;
+        ctx.lineWidth = width;
+        ctx.setLineDash(dash);
+        ctx.beginPath(); trace([p, q]); ctx.stroke();
+        ctx.setLineDash([]);
+      }]);
+    },
+    arrow(a, b, colour, width = 4, front = false) {
+      const p = at(a), q = at(b);
+      items.push([front ? -1e9 : (p.deep + q.deep) / 2, () => arrow(ctx, p.x, p.y, q.x, q.y, colour, width)]);
+    },
+    text(words, p, colour, dx = 0, dy = 0, align = 'center') { labels.push([words, at(p), colour, dx, dy, align]); },
+    render(halo) {
+      items.sort((a, b) => b[0] - a[0]);
+      for (const [, paint] of items) { ctx.globalAlpha = 1; paint(); }
+      ctx.globalAlpha = 1;
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      for (const [words, q, colour, dx, dy, align] of labels) {
+        ctx.textAlign = align;
+        ctx.strokeStyle = halo;
+        ctx.lineWidth = 5;
+        ctx.strokeText(words, q.x + dx, q.y + dy);
+        ctx.fillStyle = colour;
+        ctx.fillText(words, q.x + dx, q.y + dy);
+      }
+    },
+  };
+  return s;
 }
 
 // Canvas cannot read CSS variables, so resolve the site colours for it.

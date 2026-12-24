@@ -1,0 +1,168 @@
+{
+  const tex = String.raw;
+
+  // ---------- Fluid crossing a face, driven by the derivation (3-D) ----------
+  const crossing = {
+    caption: 'The yellow frame has the area A. The coloured part is the fluid that has crossed it during the time t.',
+    animate: true,
+    smooth: true,
+    turn: { yaw: 0.55, pitch: 0.35 },
+    draw(ctx, w, h, v, t, c, target, view) {
+      ctx.font = 'italic ' + ctx.font.replace('16px', w < 500 ? '17px' : '21px');
+      const s = space(ctx, view, w / 2, h * 0.5, Math.min(h * 0.42, w * 0.155));
+      const push = 2.4 * (t ? Math.min(1, (t % 4.5) / 3.2) : 1), r = 0.6;
+      s.box([-2.8, -r, -r], [2.8, r, r], null, { edge: c.soft });
+      if (push > 0.02) s.box([0, -r, -r], [push, r, r], c.second, { alpha: 0.35, edge: c.second });
+      s.face([[0, -r, -r], [0, r, -r], [0, r, r], [0, -r, r]], '#f7c600', { alpha: 0.35, edge: '#d9a800', width: 4 });
+      for (let i = 0; i < 100; i++) { // specks carried along; each crosses at the speed of the front
+        const x = ((i * 0.8192) % 1) * 7.8 - 5.1 + push, y = (((i * 0.671) % 1) - 0.5) * 1.05, z = (((i * 0.5497) % 1) - 0.5) * 1.05;
+        if (x > -2.75 && x < push) s.ball([x, y, z], 0.045, x > 0 ? c.second : c.soft, x > 0 ? Math.max(0.25, v.mass) : 0.5);
+      }
+      s.text('A', [0, 0, r], c.ink, 0, -14);
+      s.line([0, -r, -r - 0.18], [push, -r, -r - 0.18], c.ink, 2);
+      if (push > 0.5) s.text('U t', [push / 2, -r, -r - 0.18], c.ink, 0, 14);
+      s.arrow([push + 0.1, 0, 0], [push + 0.75, 0, 0], c.accent, 5, true);
+      s.text('U', [push + 0.45, 0, 0], c.accent, 0, -18);
+      s.render(c.bg);
+    },
+  };
+
+  // ---------- A channel that gets narrow (2-D) ----------
+  const drops = Array.from({ length: 90 }, (_, i) => ({ x: (i * 0.7549) % 1, y: ((i * 0.5698) % 1) * 1.7 - 0.85 }));
+  let channelSeconds = 0;
+  const channel = {
+    caption: 'The same amount of fluid passes every part of the channel each second. Arrows show the velocity.',
+    animate: true,
+    smooth: true,
+    controls: [{ id: 'narrow', label: 'Size of the narrow part', min: 25, max: 100, step: 5, value: 50, unit: '%' }],
+    draw(ctx, w, h, v, t, c, target) {
+      const dt = Math.min(Math.max(t - channelSeconds, 0), 0.1);
+      channelSeconds = t;
+      const share = x => { // the size of the channel at x, from 0 to 1 along the picture
+        const bend = Math.min(1, Math.max(0, (Math.abs(x - 0.5) - 0.14) / 0.16));
+        return v.narrow / 100 + (1 - v.narrow / 100) * bend * bend * (3 - 2 * bend);
+      };
+      const half = h * 0.36, mid = h / 2;
+      ctx.beginPath();
+      for (let i = 0; i <= 60; i++) ctx.lineTo((i / 60) * w, mid - half * share(i / 60));
+      for (let i = 60; i >= 0; i--) ctx.lineTo((i / 60) * w, mid + half * share(i / 60));
+      ctx.fillStyle = c.second;
+      ctx.globalAlpha = 0.2;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = c.ink;
+      ctx.lineWidth = 3;
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        for (let i = 0; i <= 60; i++) ctx.lineTo((i / 60) * w, mid + side * half * share(i / 60));
+        ctx.stroke();
+      }
+      ctx.fillStyle = c.second;
+      for (const d of drops) {
+        d.x += (0.07 * dt) / share(d.x);
+        if (d.x > 1) d.x -= 1;
+        ctx.beginPath();
+        ctx.arc(d.x * w, mid + d.y * half * share(d.x), 3.5, 0, 2 * Math.PI);
+        ctx.fill();
+      }
+      for (const x of [0.1, 0.5]) {
+        const long = (w * 0.055) / share(x);
+        arrow(ctx, x * w - long / 2, mid, x * w + long / 2, mid, c.accent, 5);
+      }
+      const times = 100 / target.narrow;
+      return times === 1 ? 'The channel has one size, so the velocity is the same everywhere.' : `${target.narrow}% of the area, so the fluid moves ${+times.toFixed(2)} times faster there.`;
+    },
+  };
+
+  // ---------- Velocity across the whole face and inside the pores (2-D) ----------
+  const travellers = Array.from({ length: 60 }, (_, i) => ({ x: (i * 0.7549) % 1, y: (i * 0.5698 + 0.1) % 1 }));
+  let rowSeconds = 0, far = 0, farInPores = 0;
+  const poresOnly = {
+    caption: 'Both rows carry the same flow rate through the same size of face. Below, the grains are in the way. The pores are drawn as straight gaps to keep it simple.',
+    animate: true,
+    smooth: true,
+    controls: [{ id: 'porosity', label: 'Porosity of the rock', min: 10, max: 40, step: 5, value: 20, unit: '%' }],
+    draw(ctx, w, h, v, t, c, target) {
+      const dt = Math.min(Math.max(t - rowSeconds, 0), 0.1), speed = 0.035;
+      rowSeconds = t;
+      far += speed * dt;
+      farInPores += (speed * dt * 100) / v.porosity;
+      const phi = v.porosity / 100, tall = h * 0.33, small = w < 500;
+      ctx.font = ctx.font.replace('16px', small ? '13px' : '16px');
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left';
+      const row = (top, words) => {
+        ctx.fillStyle = c.ink;
+        ctx.fillText(words, 12, top - 13);
+      };
+      const one = h * 0.13, two = h * 0.61;
+      row(one, 'No rock: velocity U');
+      row(two, 'Rock: the fluid must squeeze through the pores');
+      ctx.fillStyle = c.second;
+      ctx.globalAlpha = 0.2;
+      ctx.fillRect(0, one, w, tall);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = rockColour;
+      ctx.fillRect(0, two, w, tall);
+      const gap = (tall * phi) / 3;
+      const lane = k => two + ((k + 0.5) / 3) * tall - gap / 2;
+      ctx.fillStyle = c.bg;
+      for (let k = 0; k < 3; k++) ctx.fillRect(0, lane(k), w, gap);
+      ctx.fillStyle = c.second;
+      const spot = (x, y, r) => { ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.fill(); };
+      for (const p of travellers) spot(((p.x + far) % 1) * w, one + 6 + p.y * (tall - 12), 3.5);
+      const r = Math.min(3.5, Math.max(1.6, gap * 0.35));
+      travellers.slice(0, Math.round(60 * phi)).forEach((p, i) => spot(((p.x + farInPores) % 1) * w, lane(i % 3) + gap / 2, r));
+      const long = w * 0.05;
+      arrow(ctx, w * 0.45, one + tall / 2, w * 0.45 + long, one + tall / 2, c.accent, 5);
+      arrow(ctx, w * 0.45, two + tall / 2, w * 0.45 + Math.min(w * 0.5, long / phi), two + tall / 2, c.accent, 5);
+      return `Inside the pores the fluid moves about ${+(100 / target.porosity).toFixed(1)} times faster than U`;
+    },
+  };
+
+  addLesson({
+    id: 'flow-rate',
+    group: 'Flow in porous media',
+    title: 'How fast does the fluid move?',
+    summary: 'Flow rate counts volume per second. Velocity tells you how far the fluid travels.',
+    blocks: [
+      { heading: 'Two ways to measure flow' },
+      { text: 'Put a bucket under a tap and time how fast it fills. That is the <strong>flow rate</strong>, $q$: how much volume passes each second.' },
+      { text: 'Now drop a leaf in a river and watch it drift. That is the <strong>velocity</strong>, $U$: how far the water travels each second. A wide slow river and a narrow fast one can have the same flow rate.' },
+
+      { heading: 'Build the equation' },
+      { text: 'Watch the fluid that crosses the yellow frame, and ask how much of it there is.' },
+      { build: {
+        figure: crossing,
+        steps: [
+          { maths: tex`\text{distance} = U\,t`, why: 'In a time $t$, the front of the fluid moves this far past the frame.', set: { mass: 0 } },
+          { maths: tex`V = A\,U\,t`, why: 'The fluid that crossed is a block. Its volume is the area of the frame times its length.', set: { mass: 0 } },
+          { maths: tex`q = \frac{V}{t} = U\,A`, why: 'Flow rate is volume per second, so divide by the time. The $t$ cancels.', set: { mass: 0 } },
+          { maths: tex`U = \frac{q}{A}`, why: 'Turn it around. The velocity is the flow rate shared over the area.', set: { mass: 0 } },
+          { maths: tex`\rho\, q = \rho\, U A`, why: 'To count kilograms instead of volume, multiply by the density $\\rho$. This is the mass that crosses each second.', set: { mass: 1 } },
+        ],
+      } },
+
+      { heading: 'Less room means more speed' },
+      { guess: {
+        question: 'Guess first: a channel narrows to half its area. The flow rate stays the same. What does the velocity do?',
+        options: ['It halves', 'It stays the same', 'It doubles'],
+        right: 2,
+        explain: 'From $U = q/A$: the same $q$ through half the $A$ gives twice the $U$. You use this when you put your thumb over the end of a garden hose.',
+      } },
+      { figure: channel },
+
+      { heading: 'What does velocity mean in a rock?' },
+      { text: 'In a rock, most of the face is solid grain. The fluid can only use the pores. But engineers still divide by the <strong>whole</strong> face, grains included, because that is the area they can measure. So $U$ is the velocity the fluid would have if the rock were not there. It is often called the Darcy velocity.' },
+      { figure: poresOnly },
+      { equation: tex`U_{\text{in the pores}} = \frac{U}{\phi}`, note: 'Only a share $\\phi$ of the face is open, so the real fluid must move faster to carry the same flow. It is the narrow channel again.' },
+
+      { heading: 'Check yourself' },
+      { check: [
+        { question: 'Water flows through a rock face of 0.5 m² at 0.001 m³ per second. What is $U$?', answer: '$U = q/A = 0.001/0.5 = 0.002\\ \\text{m/s}$, or 2 mm per second.' },
+        { question: 'The porosity of that rock is 0.25. How fast does the water move inside the pores?', answer: '$U/\\phi = 2/0.25 = 8$ mm per second, four times faster.' },
+        { question: 'Oil with a density of 800 kg/m³ flows at 0.01 m³/s. How much mass passes each second?', answer: '$\\rho q = 800 \\times 0.01 = 8\\ \\text{kg/s}$.' },
+      ] },
+    ],
+  });
+}
