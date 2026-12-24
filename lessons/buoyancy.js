@@ -1,0 +1,137 @@
+{
+  const tex = String.raw;
+
+  // ---------- A block under water, driven by the derivation (3-D) ----------
+  const block = {
+    caption: 'A block held under water. Longer arrows mean more pressure.',
+    smooth: true,
+    turn: { yaw: 0.5, pitch: 0.2 },
+    draw(ctx, w, h, v, t, c, target, view) {
+      ctx.font = 'italic ' + ctx.font.replace('16px', w < 500 ? '16px' : '20px');
+      const s = space(ctx, view, w / 2, h * 0.5, h * 0.37), r = 0.42, low = -0.45, high = 0.25, top = 1;
+      s.box([-1.15, -0.9, -1.05], [1.15, 0.9, top], c.second, { alpha: 0.14, edge: c.second, width: 1 });
+      s.box([-r, -r, low], [r, r, high], oilColour, { alpha: 0.85, edge: c.ink });
+      for (const x of [-0.25, 0, 0.25]) {
+        const down = 0.3 * v.top, up = 0.55 * v.bottom;
+        if (down > 0.02) s.arrow([x, 0, high + 0.04 + down], [x, 0, high + 0.04], c.accent, 4);
+        if (up > 0.02) s.arrow([x, 0, low - 0.04 - up], [x, 0, low - 0.04], c.accent, 4);
+      }
+      if (v.sides > 0.02) for (const side of [-1, 1]) for (const [z, long] of [[0.12, 0.26], [-0.1, 0.34], [-0.32, 0.42]]) {
+        s.arrow([side * (r + 0.04 + long * v.sides), 0, z], [side * (r + 0.04), 0, z], c.soft, 3);
+      }
+      if (v.net > 0.02) s.arrow([0, 0, high + 0.05], [0, 0, high + 0.05 + 0.95 * v.net], c.accent, 10);
+      if (target.top) s.text('P₁', [0.25, 0, high + 0.34], c.accent, 20, 0);
+      if (target.bottom) s.text('P₂', [0.25, 0, low - 0.5], c.accent, 20, 0);
+      if (target.net) s.text('lift', [0, 0, high + 0.7], c.accent, 20, 0, 'left');
+      s.render(c.bg);
+    },
+  };
+
+  // ---------- Oil and gas rising into a trap (2-D) ----------
+  const cap = x => 0.3 + 0.62 * (x - 0.5) ** 2 * 2.1; // underside of the sealing rock, as a share of the height
+  const drops = Array.from({ length: 34 }, (_, i) => ({ x: 0.04 + ((i * 0.7549) % 1) * 0.92, y: 0.98 + ((i * 0.5698) % 1) * 0.9, gas: i % 3 === 0 }));
+  const step = stopwatch();
+  let stored = { oil: 0, gas: 0 };
+  const trap = {
+    caption: 'Green is oil, yellow is gas and blue is water, all inside the pores of the rock. The dark layer on top is a rock that nothing can get through.',
+    animate: true,
+    controls: [{ id: 'run', label: 'Trap', value: 1, options: [{ value: 1, label: 'Let it fill' }, { value: 0, label: 'Empty it' }] }],
+    draw(ctx, w, h, v, t, c) {
+      const { dt, again } = step(t);
+      if (again || !v.run) stored = { oil: 0, gas: 0 };
+      const X = x => x * w, Y = y => y * h, full = stored.oil + stored.gas >= 1;
+      const depth = share => 0.3 + 0.27 * Math.cbrt(share) ** 2; // the level reached by a given amount
+      const gasTo = stored.gas ? depth(stored.gas) : 0.3, oilTo = stored.oil + stored.gas ? depth(stored.oil + stored.gas) : 0.3;
+      ctx.fillStyle = rockColour;
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#5cb3c4';
+      ctx.globalAlpha = 0.55;
+      ctx.fillRect(0, 0, w, h);
+      ctx.globalAlpha = 1;
+      const pool = (to, colour) => {
+        ctx.beginPath();
+        for (let i = 0; i <= 80; i++) { const x = i / 80; if (cap(x) <= to) ctx.lineTo(X(x), Y(cap(x))); }
+        const half = Math.sqrt(Math.max(0, to - 0.3) / 1.302);
+        ctx.lineTo(X(0.5 + half), Y(to)); ctx.lineTo(X(0.5 - half), Y(to));
+        ctx.closePath();
+        ctx.fillStyle = colour;
+        ctx.fill();
+      };
+      if (oilTo > 0.3) pool(oilTo, oilColour);
+      if (gasTo > 0.3) pool(gasTo, '#f2cf3a');
+      for (const d of drops) {
+        if (v.run && !(full && d.y > 1)) { // once the trap is full, the last drops still rise
+          const roof = Math.max(cap(d.x), 0.3) + 0.018;
+          if (d.y > roof) d.y -= (d.gas ? 0.2 : 0.11) * dt;
+          else { // it has reached the seal: slide up along it to the top
+            d.x += Math.sign(0.5 - d.x) * (d.gas ? 0.16 : 0.1) * dt;
+            d.y = cap(d.x) + 0.018;
+          }
+          if (d.y < oilTo - 0.004 || Math.abs(d.x - 0.5) < 0.012) { if (!full) stored[d.gas ? 'gas' : 'oil'] += d.gas ? 0.012 : 0.014; d.y = 1.05 + 0.3 * Math.abs(d.x - 0.5); d.x = 0.04 + ((d.x * 7.31 + 0.37) % 1) * 0.92; }
+        } else if (!v.run) d.y = Math.max(d.y, 1.02);
+        if (d.y > 1) continue;
+        ctx.beginPath(); ctx.arc(X(d.x), Y(d.y), Math.max(4, h * 0.014), 0, 2 * Math.PI);
+        ctx.fillStyle = d.gas ? '#f2cf3a' : oilColour;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 1; ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      for (let i = 0; i <= 80; i++) ctx.lineTo(X(i / 80), Y(cap(i / 80)));
+      ctx.lineTo(w, 0);
+      ctx.closePath();
+      ctx.fillStyle = '#4b463c';
+      ctx.fill();
+      ctx.font = ctx.font.replace('16px', w < 500 ? '13px' : '17px');
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#f3f0e8';
+      ctx.fillText('Seal: nothing gets through', w / 2, h * 0.12);
+      if (!v.run) return 'The trap is empty.';
+      return full ? 'Gas on top, oil in the middle, water at the bottom.' : 'Oil and gas rise through the water until the seal stops them.';
+    },
+  };
+
+  addLesson({
+    id: 'buoyancy',
+    group: 'Fluid mechanics',
+    title: 'Why does oil float on water?',
+    summary: 'Deeper water pushes harder, so the push from below always wins.',
+    blocks: [
+      { heading: 'A push from below' },
+      { text: 'Hold a ball under water and let go. It shoots up. Something is pushing it, and it is only the water. You already have what you need to explain it: <a href="#depth">pressure grows with depth</a>.' },
+
+      { heading: 'Build the equation' },
+      { build: {
+        figure: block,
+        steps: [
+          { maths: tex`P_1 = \rho_w g h_1`, why: 'The water above pushes down on the top of the block.', set: { top: 1, bottom: 0, sides: 0, net: 0 } },
+          { maths: tex`P_2 = \rho_w g h_2`, why: 'The bottom is deeper, so the pressure there is higher. This push points up.', set: { top: 1, bottom: 1, sides: 0, net: 0 } },
+          { maths: tex`\text{sides: } 0`, why: 'The pushes on the left and right sides are equal at each depth, so they cancel.', set: { top: 1, bottom: 1, sides: 1, net: 0 } },
+          { maths: tex`\begin{aligned} F_b &= (P_2 - P_1)A \\ &= \rho_w g\,(h_2 - h_1)A \end{aligned}`, why: 'Subtract the push down from the push up. What is left is the lift, also called the buoyant force.', set: { top: 0, bottom: 0, sides: 0, net: 1 } },
+          { maths: tex`F_b = \rho_w\, g\, V`, why: 'Height times area is the volume of the block. So the lift equals the <strong>weight of the water that the block pushed away</strong>. This is Archimedes’ principle.', set: { top: 0, bottom: 0, sides: 0, net: 1 } },
+        ],
+      } },
+      { text: 'The block also has its own weight, $\\rho g V$, which pulls it down. Compare the two:' },
+      { equation: tex`F_{\text{net}} = (\rho_w - \rho)\, g\, V`, note: 'If the block is less dense than water, the result is positive and it rises. If it is denser, it sinks. Now you know why the block in the <a href="#density">density lesson</a> behaved as it did.' },
+
+      { heading: 'Why oil collects under a seal' },
+      { text: 'Rocks deep underground are usually full of water. Oil is less dense than water, and gas is much less dense, so both rise slowly through the pores. They keep going until they meet a rock they cannot get through.' },
+      { figure: trap },
+      { text: 'A place like this is called a trap, and it is where wells are drilled. The three fluids always stack in the same order, sorted by density.' },
+      { guess: {
+        question: 'Guess first: which rises more strongly through water, a drop of oil or a gas bubble of the same size?',
+        options: ['The oil', 'The gas', 'Both the same'],
+        right: 1,
+        explain: 'Both push away the same amount of water, so the lift is the same. But the gas weighs much less, so more of the lift is left over.',
+      } },
+
+      { heading: 'Check yourself' },
+      { check: [
+        { question: 'Oil has a density of 800 kg/m³ and water 1000 kg/m³. What is the net upward push on 1 m³ of oil in water?', answer: '$F = (1000 - 800) \\times 9.81 \\times 1 = 1962\\ \\text{N}$.' },
+        { question: 'Does the lift get stronger when the same block is held deeper?', answer: 'No. Both pressures grow by the same amount, so their difference stays the same.' },
+        { question: 'What happens to the lift if the block is the same size but made of iron?', answer: 'The lift is the same, because it pushes away the same water. The iron sinks because its weight is much larger than the lift.' },
+      ] },
+    ],
+  });
+}

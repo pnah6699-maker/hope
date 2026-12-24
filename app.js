@@ -188,6 +188,17 @@ function arrow(ctx, x1, y1, x2, y2, colour, width) {
   ctx.fill();
 }
 
+// Drawing helper for pictures that remember something from one moment to the next. Call it once per picture;
+// the function it returns gives the time since the last drawing, and whether the lesson was opened again.
+function stopwatch() {
+  let last = 0;
+  return seconds => {
+    const step = { dt: Math.min(Math.max(seconds - last, 0), 0.1), again: seconds < last };
+    last = seconds;
+    return step;
+  };
+}
+
 // Drawing helper for 3-D pictures: x to the right, y away from the reader, z up.
 // Everything is collected first; render() then paints it from back to front. To get that order right from
 // every angle, each flat face cuts the scene in two: what lies behind it is painted first, then the face,
@@ -388,6 +399,15 @@ function space(ctx, view, cx, cy, scale) {
         }
         stroke([...arcs(true), high, [lowL, highL], [lowR, highR]]);
       } });
+    },
+    // A circle around the x direction, and a see-through pipe along it.
+    ring(x, y, z, radius, colour, width = 2) {
+      const point = i => [x, y + radius * Math.cos((i * Math.PI) / 12), z + radius * Math.sin((i * Math.PI) / 12)];
+      for (let i = 0; i < 24; i++) s.line(point(i), point(i + 1), colour, width);
+    },
+    pipe(x0, x1, y, z, radius, fill, options = {}) {
+      const point = (x, i) => [x, y + radius * Math.cos((i * Math.PI) / 9), z + radius * Math.sin((i * Math.PI) / 9)];
+      for (let i = 0; i < 18; i++) s.face([point(x0, i), point(x1, i), point(x1, i + 1), point(x0, i + 1)], fill, options);
     },
     line(a, b, colour, width = 2, dash = []) {
       items.push(addLine(a, b, (from, to) => {
