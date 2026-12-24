@@ -1,0 +1,385 @@
+// Site engine. Lessons register themselves with addLesson(); see README.md for the format.
+const lessons = [];
+const addLesson = lesson => lessons.push(lesson);
+
+const $ = id => document.getElementById(id);
+const el = (tag, className, html) => {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (html != null) node.innerHTML = html;
+  return node;
+};
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+
+// ---------- Maths ----------
+function maths(tex, displayMode = true) {
+  const node = el(displayMode ? 'div' : 'span', 'maths');
+  if (window.katex) katex.render(tex, node, { displayMode, throwOnError: false });
+  else node.textContent = tex; // KaTeX did not load (offline): show the source
+  return node;
+}
+
+// Turns $...$ inside lesson text into inline maths.
+function prose(html, className) {
+  const node = el('p', className);
+  html.split(/\$([^$]+)\$/).forEach((part, i) => {
+    if (i % 2) node.append(maths(part, false));
+    else node.insertAdjacentHTML('beforeend', part);
+  });
+  return node;
+}
+
+// ---------- Moving pictures ----------
+// spec: { caption, controls, start, animate, smooth, draw }
+// A control is a slider {id,label,min,max,step,value,unit} or a choice {id,label,value,options:[{value,label}]}.
+// draw(ctx, w, h, values, seconds, colours, target) may return a line of text to show as a live readout.
+// With smooth: true, `values` glides to a new setting while `target` holds the setting itself.
+let liveFigures = [];
+let figureCount = 0;
+
+function makeFigure(spec) {
+  const fig = el('figure');
+  const canvas = el('canvas');
+  canvas.setAttribute('role', 'img');
+  canvas.setAttribute('aria-label', spec.caption);
+  const controls = el('div', 'controls');
+  const caption = el('figcaption');
+  const readout = el('strong');
+  const note = el('span');
+  note.textContent = spec.caption;
+  caption.append(readout, note);
+  fig.append(canvas, controls, caption);
+
+  const values = { ...spec.start }; // what the controls say
+  let shown = { ...values };        // what is drawn
+  const prefix = 'fig' + ++figureCount;
+  let seconds = 0, last = 0, frame = 0, visible = false;
+  let playing = !!spec.animate && !reducedMotion.matches;
+
+  function draw() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (!w) return;
+    const ratio = devicePixelRatio || 1;
+    const pw = Math.round(w * ratio), ph = Math.round(h * ratio);
+    if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.font = '16px ' + getComputedStyle(document.body).fontFamily;
+    readout.textContent = spec.draw(ctx, w, h, shown, seconds, colours(), values) || '';
+  }
+  function tick(now) {
+    frame = 0;
+    if (!visible) return;
+    const dt = Math.min(Math.max(now - last, 0) / 1000, 0.1);
+    last = now;
+    if (playing) seconds += dt;
+    const gliding = glide(dt);
+    draw();
+    if (playing || gliding) frame = requestAnimationFrame(tick);
+  }
+  function run() {
+    if (visible && !frame) { last = performance.now(); frame = requestAnimationFrame(tick); }
+  }
+  // Moves the drawn values part of the way to their settings; true while there is still some way to go.
+  function glide(dt) {
+    let gliding = false;
+    for (const id in values) {
+      const gap = values[id] - shown[id];
+      if (Math.abs(gap) <= 0.002 * Math.max(1, Math.abs(values[id]))) shown[id] = values[id];
+      else { shown[id] += gap * (1 - Math.exp(-6 * dt)); gliding = true; }
+    }
+    return gliding;
+  }
+  function changed() {
+    if (spec.smooth && visible && !reducedMotion.matches) return run();
+    shown = { ...values };
+    draw();
+  }
+  fig.setValues = next => { Object.assign(values, next); changed(); };
+
+  for (const c of spec.controls || []) {
+    values[c.id] = shown[c.id] = c.value;
+    if (c.options) {
+      const group = el('div', 'choices');
+      group.setAttribute('role', 'group');
+      group.setAttribute('aria-label', c.label);
+      for (const option of c.options) {
+        const button = el('button', '', option.label);
+        button.type = 'button';
+        button.setAttribute('aria-pressed', option.value === c.value);
+        button.addEventListener('click', () => {
+          for (const b of group.children) b.setAttribute('aria-pressed', b === button);
+          fig.setValues({ [c.id]: option.value });
+        });
+        group.append(button);
+      }
+      controls.append(group);
+      continue;
+    }
+    const label = el('label');
+    const out = el('output');
+    const input = el('input');
+    const show = () => { out.textContent = values[c.id] + (c.unit ? (c.unit === '°' ? '' : ' ') + c.unit : ''); };
+    Object.assign(input, { type: 'range', id: prefix + '-' + c.id, min: c.min, max: c.max, step: c.step, value: c.value });
+    input.addEventListener('input', () => { values[c.id] = +input.value; show(); changed(); });
+    label.append(c.label, out, input);
+    show();
+    controls.append(label);
+  }
+  if (spec.animate) {
+    const button = el('button');
+    button.type = 'button';
+    const show = () => { button.textContent = playing ? 'Pause' : 'Play'; };
+    button.addEventListener('click', () => { playing = !playing; show(); run(); });
+    show();
+    controls.append(button);
+  }
+
+  const resize = new ResizeObserver(draw);
+  resize.observe(canvas);
+  const sight = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; run(); });
+  sight.observe(canvas);
+
+  liveFigures.push({ fig, draw, stop() { playing = false; resize.disconnect(); sight.disconnect(); } });
+  return fig;
+}
+
+// Drawing helper for lessons: a straight arrow whose tip is at (x2, y2).
+function arrow(ctx, x1, y1, x2, y2, colour, width) {
+  const length = Math.hypot(x2 - x1, y2 - y1);
+  if (!length) return;
+  const head = Math.min(width * 3, length), ux = (x2 - x1) / length, uy = (y2 - y1) / length;
+  const bx = x2 - ux * head, by = y2 - uy * head, side = head * 0.55;
+  ctx.strokeStyle = ctx.fillStyle = colour;
+  ctx.lineWidth = width;
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(bx, by);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(bx - uy * side, by + ux * side);
+  ctx.lineTo(bx + uy * side, by - ux * side);
+  ctx.fill();
+}
+
+// Canvas cannot read CSS variables, so resolve the site colours for it.
+function colours() {
+  const probe = $('colour-probe') || document.body.appendChild(Object.assign(el('i'), { id: 'colour-probe', hidden: true }));
+  const out = {};
+  for (const name of ['bg', 'ink', 'soft', 'line', 'field', 'yel', 'accent', 'second']) {
+    probe.style.color = `var(--${name})`;
+    out[name] = getComputedStyle(probe).color;
+  }
+  return out;
+}
+
+// ---------- Lesson pages ----------
+const blocks = {
+  heading: b => el('h2', '', b.heading),
+  text: b => prose(b.text),
+  equation: b => {
+    const node = el('div', 'equation');
+    node.append(maths(b.equation));
+    if (b.note) node.append(prose(b.note));
+    return node;
+  },
+  steps: b => {
+    const list = el('ol', 'steps');
+    for (const s of b.steps) {
+      const item = el('li');
+      item.append(maths(s.maths), prose(s.why));
+      list.append(item);
+    }
+    return list;
+  },
+  figure: b => makeFigure(b.figure),
+  // A picture and a derivation that advance together, one press at a time.
+  build: b => {
+    const node = el('div', 'build');
+    const { figure, steps } = b.build;
+    const fig = makeFigure({ ...figure, start: steps[0].set });
+    const bar = el('div', 'build-bar');
+    const button = el('button');
+    button.type = 'button';
+    const count = el('span');
+    const now = el('ol', 'steps now'); // the current step stays right under the picture
+    now.setAttribute('aria-live', 'polite');
+    const earlier = el('ol', 'steps');
+    let at = -1;
+    const next = () => {
+      at = (at + 1) % steps.length;
+      if (at) earlier.append(...now.children);
+      else earlier.replaceChildren();
+      const item = el('li');
+      item.append(maths(steps[at].maths), prose(steps[at].why));
+      now.replaceChildren(item);
+      earlier.hidden = !at;
+      if (steps[at].set) fig.setValues(steps[at].set);
+      button.textContent = at === steps.length - 1 ? 'Start again' : 'Next step';
+      count.textContent = `Step ${at + 1} of ${steps.length}`;
+    };
+    button.addEventListener('click', next);
+    next();
+    bar.append(button, count);
+    node.append(fig, now, bar, earlier);
+    return node;
+  },
+  // A question answered before the explanation is shown.
+  guess: b => {
+    const { question, options, right, explain } = b.guess;
+    const node = el('div', 'guess');
+    const choices = el('div', 'choices');
+    const result = el('div');
+    result.setAttribute('aria-live', 'polite');
+    options.forEach((text, i) => {
+      const button = el('button', '', text);
+      button.type = 'button';
+      button.setAttribute('aria-pressed', false);
+      button.addEventListener('click', () => {
+        for (const x of choices.children) x.setAttribute('aria-pressed', x === button);
+        const verdict = i === right ? 'Yes, that is right.' : `Not quite. The answer is “${options[right]}”.`;
+        result.replaceChildren(prose(`<strong>${verdict}</strong> ${explain}`));
+      });
+      choices.append(button);
+    });
+    node.append(prose(`<strong>${question}</strong>`), choices, result);
+    return node;
+  },
+  check: b => {
+    const node = el('div', 'check');
+    for (const q of b.check) {
+      const item = el('details');
+      const question = el('summary');
+      question.append(...prose(q.question).childNodes);
+      item.append(question, prose(q.answer));
+      node.append(item);
+    }
+    return node;
+  },
+};
+
+function showLesson(lesson) {
+  const page = $('lesson');
+  page.append(el('h1', '', lesson.title));
+  if (lesson.summary) page.append(prose(lesson.summary, 'lead'));
+  for (const b of lesson.blocks) {
+    const type = Object.keys(blocks).find(k => k in b);
+    if (type) page.append(blocks[type](b));
+    else console.error('Unknown block in lesson', lesson.id, b);
+  }
+  const i = lessons.indexOf(lesson);
+  const pager = el('div', 'pager');
+  const link = (target, words) => {
+    const a = el('a');
+    a.href = '#' + target.id;
+    a.textContent = words + target.title;
+    pager.append(a);
+  };
+  if (lessons[i - 1]) link(lessons[i - 1], 'Previous: ');
+  if (lessons[i + 1]) link(lessons[i + 1], 'Next: ');
+  page.append(pager);
+}
+
+function showList() {
+  const box = $('lesson-list');
+  if (!lessons.length) {
+    box.append(el('div', 'empty', '<h3>No lessons yet</h3><p>The first lesson will appear here as soon as it is added.</p>'));
+    return;
+  }
+  for (const name of new Set(lessons.map(l => l.group || ''))) {
+    const group = el('div', 'group');
+    if (name) group.append(el('h3', '', name));
+    const rows = el('ul', 'rows');
+    for (const l of lessons.filter(x => (x.group || '') === name)) {
+      const item = el('li');
+      const a = el('a');
+      a.href = '#' + l.id;
+      a.append(el('b', '', l.title), summary(l));
+      item.append(a);
+      rows.append(item);
+    }
+    group.append(rows);
+    box.append(group);
+  }
+}
+function summary(lesson) {
+  const span = el('span');
+  span.append(...prose(lesson.summary || '').childNodes);
+  return span;
+}
+
+// ---------- Navigation ----------
+function route() {
+  const id = decodeURIComponent(location.hash.slice(1));
+  if (id === 'main') return; // the skip link, not a page
+  const lesson = lessons.find(l => l.id === id);
+
+  liveFigures = liveFigures.filter(f => {
+    if (!$('lesson').contains(f.fig)) return true;
+    f.stop();
+    return false;
+  });
+  $('lesson').replaceChildren();
+  $('home-page').hidden = !!lesson;
+  $('lesson').hidden = !lesson;
+  if (lesson) showLesson(lesson);
+
+  document.title = lesson ? lesson.title : 'Where equations come from';
+  const inLessons = lesson || id === 'lessons';
+  document.querySelectorAll('nav a').forEach(a => {
+    if ((a.hash === '#lessons') === !!inLessons) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  });
+  if (id === 'lessons') $('lessons').scrollIntoView();
+  else scrollTo(0, 0);
+}
+
+// ---------- Home page picture: area under a curve built from strips ----------
+const heroPicture = {
+  caption: 'Add more strips and their total closes in on the true area under the curve.',
+  controls: [{ id: 'strips', label: 'Number of strips', min: 2, max: 60, step: 1, value: 8 }],
+  draw(ctx, w, h, v, t, c) {
+    const f = x => 1.2 + 0.5 * x + 0.9 * Math.sin(x);
+    const F = x => 1.2 * x + 0.25 * x ** 2 - 0.9 * Math.cos(x); // integral of f
+    const end = 6, top = 4.4;
+    const left = 24, right = w - 24, base = h - 22;
+    const X = x => left + (x / end) * (right - left);
+    const Y = y => base - (y / top) * (base - 14);
+    const dx = end / v.strips;
+    let total = 0;
+    for (let i = 0; i < v.strips; i++) {
+      const y = f(i * dx);
+      total += y * dx;
+      ctx.fillStyle = c.yel;
+      ctx.fillRect(X(i * dx), Y(y), X(dx) - X(0), base - Y(y));
+      ctx.strokeStyle = c.bg;
+      ctx.lineWidth = v.strips > 30 ? 1 : 2;
+      ctx.strokeRect(X(i * dx), Y(y), X(dx) - X(0), base - Y(y));
+    }
+    ctx.beginPath();
+    for (let i = 0; i <= 120; i++) ctx.lineTo(X((i / 120) * end), Y(f((i / 120) * end)));
+    ctx.strokeStyle = c.accent;
+    ctx.lineWidth = 4;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(left, base);
+    ctx.lineTo(right, base);
+    ctx.strokeStyle = c.ink;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    return `Strips add up to ${total.toFixed(2)}. True area is ${(F(end) - F(0)).toFixed(2)}.`;
+  },
+};
+
+function start() {
+  $('hero-figure').append(makeFigure(heroPicture));
+  showList();
+  addEventListener('hashchange', route);
+  const redraw = () => liveFigures.forEach(f => f.draw());
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redraw);
+  new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  route();
+}
