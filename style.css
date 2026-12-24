@@ -24,7 +24,8 @@ nav{display:flex;flex-wrap:wrap;gap:4px}
 .menu button{background:transparent;color:#1b1a17;border:0;border-bottom:3px solid transparent;border-radius:0;font-size:19px;font-weight:600;padding:6px 12px}
 .menu button::after{content:"";display:inline-block;margin:0 0 3px 8px;border:5px solid transparent;border-top-color:currentColor;border-bottom:0}
 .menu button:hover,.menu.here button,.menu button[aria-expanded=true]{border-color:#1b1a17}
-.menu ul{position:absolute;right:0;top:100%;z-index:5;min-width:240px;margin:0;padding:8px 0;list-style:none;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:0 0 8px 8px;box-shadow:0 10px 24px rgb(0 0 0/.18)}
+.menu ul{position:absolute;left:0;top:100%;z-index:5;min-width:240px;margin:0;padding:8px 0;list-style:none;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:0 0 8px 8px;box-shadow:0 10px 24px rgb(0 0 0/.18)}
+.menu:nth-child(n+3) ul{left:auto;right:0}
 .menu li a{display:block;padding:9px 18px;font-size:18px;text-decoration:none}
 .menu li a:hover{background:var(--field)}
 .menu li a[aria-current]{font-weight:700;box-shadow:inset 4px 0 var(--accent)}
@@ -92,4 +93,4 @@ figcaption strong{display:block;font-variant-numeric:tabular-nums}
 footer{background:#1b1a17;color:#f3f0e8;padding-block:22px;display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
 
 @media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:640px){.top{top:-54px;padding-bottom:0}nav{width:100%;gap:0 2px}.menu{position:static}.menu button{font-size:17px;padding:6px 8px}.menu ul{left:0;right:0;border-radius:0;display:grid;grid-template-columns:1fr 1fr}.menu ul[hidden]{display:none}figure canvas,.build canvas{aspect-ratio:4/3}.three,.steps li{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:640px){.top{top:-54px;padding-bottom:0}nav{width:100%;gap:0 2px}.menu{position:static}.menu button{font-size:17px;padding:6px 8px}.menu ul,.menu:nth-child(n+3) ul{left:0;right:0;border-radius:0;display:grid;grid-template-columns:1fr 1fr}.menu ul[hidden]{display:none}figure canvas,.build canvas{aspect-ratio:4/3}.three,.steps li{grid-template-columns:minmax(0,1fr)}}
